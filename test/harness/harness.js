@@ -36,13 +36,49 @@
     return f;
   }
 
+  // Records what the loader copy of `win`'s realm writes to its console
+  // (the only log channel since #28, debug only). Entries: { method, action, text }.
+  function captureLoaderConsole(win) {
+    var target = win.console;
+    var lines = [];
+    var saved = {};
+    ['log', 'debug', 'info', 'warn', 'error'].forEach(function (method) {
+      saved[method] = target[method];
+      target[method] = function () {
+        var args = Array.prototype.slice.call(arguments);
+        if (args[0] === '[bnz.XsltPatch]') {
+          lines.push({
+            method: method,
+            action: String(args[1]),
+            text: args.slice(1).map(function (arg) {
+              if (typeof arg === 'string') return arg;
+              if (arg instanceof Error) return String(arg.message || arg);
+              try { return JSON.stringify(arg); } catch (e) { return String(arg); }
+            }).join(' ')
+          });
+        }
+        return saved[method].apply(target, arguments);
+      };
+    });
+    return {
+      lines: lines,
+      restore: function () {
+        Object.keys(saved).forEach(function (method) { target[method] = saved[method]; });
+      }
+    };
+  }
+
   // Issue #4: frame with an XSL island (eager install) whose polyfill
   // download is held until the page has installed a third-party shim.
   // The loader downloads with the root window's XMLHttpRequest; the cached
   // source is dropped so a real (held) download happens.
-  async function runLateShimCase(mode) {
+  // `debug`: config.debug during the case; result.logged counts the loader's
+  // console lines.
+  async function runLateShimCase(mode, debug) {
     var state = window.__bnzXsltPatchState;
     var savedMode = state.config.mode;
+    var savedDebug = state.config.debug;
+    var capture = null;
     var savedSource = state.polyfillSource;
     var RealXHR = window.XMLHttpRequest;
     var held = [];
@@ -72,7 +108,9 @@
     var result = { mode: mode };
     try {
       state.config.mode = mode;
+      state.config.debug = debug;
       state.polyfillSource = null;
+      capture = captureLoaderConsole(window);
       window.XMLHttpRequest = GatedXHR;
       frame = document.createElement('iframe');
       frame.src = '/shim.html?mode=' + mode;
@@ -88,13 +126,14 @@
       var stubRef = win.XSLTProcessor;
       result.stubBefore = !!(stubRef && stubRef.__bnzStub);
       var shim = win.harnessInstallShim();
-      var journalStart = state.journal.length;
+      var linesBefore = capture.lines.length;
       while (held.length) held.shift()();
       result.kept = win.XSLTProcessor === shim;
       result.polyfilled = !!win.__bnzXsltPolyfillLoaded;
-      result.skipped = state.journal.slice(journalStart).some(function (entry) {
-        return entry.action === 'polyfill-skipped' && /shim\.html/.test(entry.url);
+      result.skipped = capture.lines.slice(linesBefore).some(function (entry) {
+        return entry.action === 'polyfill-skipped' && /shim\.html/.test(entry.text);
       });
+      result.logged = capture.lines.length;
       if (result.kept) {
         var processor = new win.XSLTProcessor();
         processor.importStylesheet(harnessLoadXmlDoc('/data/sample.xsl'));
@@ -110,10 +149,70 @@
     } finally {
       window.XMLHttpRequest = RealXHR;
       while (held.length) held.shift()();
+      if (capture) capture.restore();
       state.config.mode = savedMode;
+      state.config.debug = savedDebug;
       state.polyfillSource = state.polyfillSource || savedSource;
       if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
     }
+    return result;
+  }
+
+  // #28: eager install in a frame whose polyfill download answers 404.
+  // Returns { failed, lines } with the loader's console lines meanwhile.
+  async function runDownloadFailureCase(debug) {
+    var state = window.__bnzXsltPatchState;
+    var savedDebug = state.config.debug;
+    var savedSource = state.polyfillSource;
+    var RealXHR = window.XMLHttpRequest;
+    var served = 0;
+    var FailingXHR = function () {
+      this.readyState = 0;
+      this.status = 0;
+      this.responseText = '';
+      this.onreadystatechange = null;
+    };
+    FailingXHR.prototype.open = function (method, url, async) { this.async = async !== false; };
+    FailingXHR.prototype.overrideMimeType = function () {};
+    FailingXHR.prototype.send = function () {
+      var self = this;
+      var finish = function () {
+        served++;
+        self.status = 404;
+        self.readyState = 4;
+        if (self.onreadystatechange) self.onreadystatechange();
+      };
+      if (self.async) setTimeout(finish, 0); else finish();
+    };
+    var frame = null;
+    var capture = null;
+    var result = { debug: debug };
+    try {
+      state.config.debug = debug;
+      state.polyfillSource = null;
+      capture = captureLoaderConsole(window);
+      window.XMLHttpRequest = FailingXHR;
+      frame = document.createElement('iframe');
+      frame.src = '/shim.html?case=download-failure&debug=' + debug;
+      frame.width = 600; frame.height = 60;
+      document.getElementById('frames').appendChild(frame);
+      await waitFor(function () {
+        var doc = frame.contentDocument;
+        var mark = doc && /shim\.html/.test(doc.URL) && doc.__bnzXsltPatchMark;
+        return mark && mark.action === 'eager' && served > 0;
+      }, 10000);
+      await new Promise(function (resolve) { setTimeout(resolve, 100); });
+      result.failed = !frame.contentWindow.__bnzXsltPolyfillLoaded;
+    } catch (e) {
+      result.error = e && e.message || String(e);
+    } finally {
+      window.XMLHttpRequest = RealXHR;
+      if (capture) capture.restore();
+      state.config.debug = savedDebug;
+      state.polyfillSource = state.polyfillSource || savedSource;
+      if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
+    }
+    result.lines = capture ? capture.lines : [];
     return result;
   }
 
@@ -402,14 +501,29 @@
 
       // Issue #4 - a third-party shim appears while the eager polyfill is
       // still downloading: kept in 'auto' mode, replaced in 'always' mode.
-      var shimAuto = await runLateShimCase('auto');
+      // Debug on: the skip is logged to the console (#28).
+      var shimAuto = await runLateShimCase('auto', true);
       report('late shim kept in auto mode (#4)',
         shimAuto.kept && shimAuto.works && !shimAuto.polyfilled && shimAuto.skipped ? 'pass' : 'fail', JSON.stringify(shimAuto));
       report('stub reference kept by the page returns the late shim (#4)',
         shimAuto.stubGivesShim === true ? 'pass' : 'fail', String(shimAuto.stubGivesShim));
-      var shimAlways = await runLateShimCase('always');
+      // Debug off: nothing written, not even the install (#28).
+      var shimAlways = await runLateShimCase('always', false);
       report('late shim replaced in always mode (#4)',
-        !shimAlways.kept && shimAlways.polyfilled && !shimAlways.skipped ? 'pass' : 'fail', JSON.stringify(shimAlways));
+        !shimAlways.kept && shimAlways.polyfilled ? 'pass' : 'fail', JSON.stringify(shimAlways));
+      report('debug off: the loader writes nothing to the console (#28)',
+        shimAlways.logged === 0 ? 'pass' : 'fail', 'lines=' + shimAlways.logged);
+      var failQuiet = await runDownloadFailureCase(false);
+      report('debug off: failed polyfill download leaves the console silent (#28)',
+        failQuiet.failed && failQuiet.lines.length === 0 ? 'pass' : 'fail', JSON.stringify(failQuiet));
+      var failLoud = await runDownloadFailureCase(true);
+      report('debug on: failed polyfill download logged as a warning (#28)',
+        failLoud.failed && failLoud.lines.some(function (entry) {
+          return entry.method === 'warn' && entry.action === 'polyfill-error' && /shim\.html/.test(entry.text) && /HTTP 404/.test(entry.text);
+        }) ? 'pass' : 'fail', JSON.stringify(failLoud));
+      report('no journal kept on the shared state (#28)',
+        !('journal' in window.__bnzXsltPatchState) && !('journal' in bnz.XsltPatch.diagnostics()) &&
+        !('maxLogEntries' in window.__bnzXsltPatchState.config) ? 'pass' : 'fail');
 
       var popup = window.open('/crmreports/viewer/viewer.html', 'bnzReport', 'width=700,height=300');
       if (!popup) {
@@ -521,17 +635,12 @@
         }
         report('blocked reopen: replacement requested before any close',
           calls.join(',') === 'open' ? 'pass' : 'fail', calls.join(',') || 'no call');
+        // Reopen refused (open called, no close), then the mark says reload:
+        // only the reload path sets it once the reopen failed.
         var firstMark = firstDoc.__bnzXsltPatchMark;
-        var journal = window.__bnzXsltPatchState.journal;
-        var blockedAt = -1;
-        var reloadAt = -1;
-        for (var ji = 0; ji < journal.length; ji++) {
-          if (journal[ji].action === 'reopen-blocked' && /case=blocked/.test(journal[ji].url)) blockedAt = ji;
-          if (journal[ji].action === 'reload' && /case=blocked/.test(journal[ji].url)) reloadAt = ji;
-        }
         report('blocked reopen: falls back to the bounded reload',
-          blockedAt !== -1 && reloadAt > blockedAt && firstMark && firstMark.action === 'reload' ? 'pass' : 'fail',
-          'blocked=' + blockedAt + ' reload=' + reloadAt + ' mark=' + (firstMark ? firstMark.action : 'none'));
+          calls.join(',') === 'open' && firstMark && firstMark.action === 'reload' ? 'pass' : 'fail',
+          'calls=' + (calls.join(',') || 'none') + ' mark=' + (firstMark ? firstMark.action : 'none'));
         var reloadedDoc = await waitFor(function () {
           return af4.document !== firstDoc && af4.document.readyState === 'complete' ? af4.document : null;
         }, 20000).catch(function () { return null; });
@@ -552,15 +661,6 @@
         request.send(null);
         win.eval(request.responseText);
         win.bnz.XsltPatch.Ribbon.enable();
-      };
-      // Last journal index of `action` for a URL matching `urlPattern`, or -1.
-      var journalIndex = function (action, urlPattern) {
-        var entries = window.__bnzXsltPatchState.journal;
-        var found = -1;
-        for (var k = 0; k < entries.length; k++) {
-          if (entries[k].action === action && urlPattern.test(entries[k].url)) found = k;
-        }
-        return found;
       };
 
       // Issue #1 - the replacement opens, but the missed window refuses
@@ -587,10 +687,11 @@
         report('close refused: replacement opened, then closed again',
           replacements.length === 1 && !!replacements[0] && replacements[0].closed === true ? 'pass' : 'fail',
           'opened=' + replacements.length + ' closed=' + (replacements[0] ? replacements[0].closed : 'n/a'));
-        var refusedAt = journalIndex('reopen-close-refused', /case=closerefused/);
-        var reload5At = journalIndex('reload', /case=closerefused/);
+        // af5 cannot close: a 'reload' mark can only come from the reload path.
+        var mark5 = firstDoc5.__bnzXsltPatchMark;
         report('close refused: falls back to the bounded reload',
-          refusedAt !== -1 && reload5At > refusedAt ? 'pass' : 'fail', 'refused=' + refusedAt + ' reload=' + reload5At);
+          !af5.closed && mark5 && mark5.action === 'reload' ? 'pass' : 'fail',
+          'closed=' + af5.closed + ' mark=' + (mark5 ? mark5.action : 'none'));
         var reloaded5 = await waitFor(function () {
           return af5.document !== firstDoc5 && af5.document.readyState === 'complete' ? af5.document : null;
         }, 20000).catch(function () { return null; });
@@ -618,11 +719,10 @@
           openHook6.__bnzOriginal = rawOriginal6;
         }
         await new Promise(function (resolve) { setTimeout(resolve, 500); });
-        var skippedAt = journalIndex('reload-skipped', /case=guarded/);
         var mark6 = firstDoc6.__bnzXsltPatchMark;
         report('guarded URL: no reopen, no second reload (recovery at most once)',
-          skippedAt !== -1 && opens6 === 0 && !af6.closed && af6.document === firstDoc6 && !!mark6 && mark6.action !== 'reload' ? 'pass' : 'fail',
-          'skipped=' + skippedAt + ' opens=' + opens6 + ' mark=' + (mark6 ? mark6.action : 'none'));
+          opens6 === 0 && !af6.closed && af6.document === firstDoc6 && !!mark6 && mark6.missed && mark6.action !== 'reload' ? 'pass' : 'fail',
+          'opens=' + opens6 + ' missed=' + (mark6 ? mark6.missed : 'n/a') + ' mark=' + (mark6 ? mark6.action : 'none'));
         af6.close();
       }
 
@@ -722,9 +822,14 @@
             return doc !== firstDoc8 && doc.readyState === 'complete' && frame8.harnessGetFieldList &&
               typeof frame8.XSLTProcessor === 'function' ? frame8 : null;
           }, 20000).catch(function () { return null; });
-          var reloadAt8 = rootState8 ? rootState8.journal.filter(function (entry) {
-            return entry.action === 'reload' && /QueryBuilder\.aspx/.test(entry.url);
-          }).length : 0;
+          // Each reload records its URL in the sessionStorage guard.
+          var reloadAt8 = (function () {
+            try {
+              return (JSON.parse(af8.sessionStorage.getItem('bnz.xsltpatch.reloaded') || '[]') || []).filter(function (url) {
+                return /QueryBuilder\.aspx/.test(url);
+              }).length;
+            } catch (e) { return 0; }
+          })();
           report('missed advfind frame reloaded once', reloaded8 && reloadAt8 === 1 ? 'pass' : 'fail', 'reloads=' + reloadAt8);
           var fields8 = reloaded8 ? reloaded8.harnessGetFieldList() : 'not reloaded';
           report('field list works after the recovery', fieldListOk(fields8) ? 'pass' : 'fail', fields8);

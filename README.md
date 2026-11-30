@@ -157,7 +157,7 @@ localStorage.removeItem('bnz.xsltpatch.config');
 | Clé | Défaut | Effet |
 |-----|--------|-------|
 | `mode` | `auto` | `auto` : polyfill seulement si `XSLTProcessor` manque ou est cassé. `always` : partout (tests). `off` : ne fait rien. |
-| `debug` | `false` | Logs console `[bnz.XsltPatch]`. |
+| `debug` | `false` | Logs console `[bnz.XsltPatch]`, avertissements compris. Seul canal de log : hors debug, le loader n'écrit rien (un échec de la règle Enable ne laisse aucune trace). |
 | `showButton` | `false` | Active le bouton de diagnostic. |
 | `watchFrames`, `watchPopups` | `true` | Suivi des iframes et des `window.open`. |
 | `propagateToPopups` | `true` | Copie du loader évaluée dans chaque popup suivie. |
