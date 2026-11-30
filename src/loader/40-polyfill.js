@@ -114,7 +114,11 @@
 
   X.prefetch = function () {
     X.downloadAsync('polyfill', function (err) {
-      X.addJournalEntry(err ? 'prefetch-error' : 'prefetched', null, err ? String(err.message || err) : '');
+      if (err) {
+        X.warn('prefetch-error', err);
+      } else {
+        X.debug('prefetched');
+      }
     });
   };
 
@@ -146,13 +150,13 @@
         win.XSLTProcessor = undefined;
       }
     } else if (X.state.config.mode !== 'always' && X.isXsltUsable(win)) {
-      X.addJournalEntry('polyfill-skipped', win, 'usable XSLTProcessor present');
+      X.debug('polyfill-skipped', win, 'usable XSLTProcessor present');
       return false;
     }
     win.bnzXsltPatchPolyfillOptions = X.polyfillOptionsFor(win, detection);
     win.eval(source);
     var installed = X.isPolyfilled(win) && typeof win.XSLTProcessor === 'function';
-    X.addJournalEntry(installed ? 'polyfill-installed' : 'polyfill-not-installed', win);
+    X.debug(installed ? 'polyfill-installed' : 'polyfill-not-installed', win);
     return installed;
   };
 
@@ -160,8 +164,7 @@
     try {
       return X.evalPolyfill(win, X.downloadSync('polyfill'), detection);
     } catch (e) {
-      X.warn('sync polyfill install failed', X.safeUrl(win), e);
-      X.addJournalEntry('polyfill-error', win, String(e && e.message || e));
+      X.warn('polyfill-error', win, 'sync install failed', e);
       return false;
     }
   };
@@ -169,8 +172,7 @@
   X.installPolyfillAsync = function (win, detection) {
     X.downloadAsync('polyfill', function (err, source) {
       if (err) {
-        X.warn('async polyfill download failed', err);
-        X.addJournalEntry('polyfill-error', win, String(err.message || err));
+        X.warn('polyfill-error', win, 'async download failed', err);
         return;
       }
       if (!X.docOf(win)) {
@@ -179,8 +181,7 @@
       try {
         X.evalPolyfill(win, source, detection);
       } catch (e) {
-        X.warn('async polyfill install failed', X.safeUrl(win), e);
-        X.addJournalEntry('polyfill-error', win, String(e && e.message || e));
+        X.warn('polyfill-error', win, 'async install failed', e);
       }
     });
   };
@@ -199,7 +200,7 @@
     }
     var Stub = function XSLTProcessor() {
       if (!X.isPolyfilled(win) && !X.installPolyfillSync(win, detection) && !X.isXsltUsable(win)) {
-        throw new Error(X.LOG_PREFIX + ' XSLT polyfill unavailable, see console.');
+        throw new Error(X.LOG_PREFIX + ' XSLT polyfill unavailable (bnz.XsltPatch.setDebug(true), then reload, for details).');
       }
       var Real = win.XSLTProcessor;
       if (typeof Real !== 'function' || Real === Stub) {
@@ -209,7 +210,7 @@
     };
     Stub.__bnzStub = true;
     win.XSLTProcessor = Stub;
-    X.addJournalEntry('stub-installed', win);
+    X.debug('stub-installed', win);
     return true;
   };
 
@@ -244,11 +245,10 @@
       };
       win.eval(source);
       api = X.loaderApiOf(win);
-      X.addJournalEntry(api ? 'loader-injected' : 'loader-inject-failed', win);
+      X.debug(api ? 'loader-injected' : 'loader-inject-failed', win);
       return api;
     } catch (e) {
-      X.warn('loader injection failed', X.safeUrl(win), e);
-      X.addJournalEntry('loader-inject-failed', win, String(e && e.message || e));
+      X.warn('loader-inject-failed', win, e);
       return null;
     }
   };

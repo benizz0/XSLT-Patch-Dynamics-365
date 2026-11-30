@@ -78,8 +78,7 @@
     ],
     // Hide the (disabled) diagnostics button in the legacy web client, where
     // disabled buttons stay visible.
-    hideLegacyButton: true,
-    maxLogEntries: 200
+    hideLegacyButton: true
   };
 
   X.readJsonStorage = function (key) {

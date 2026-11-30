@@ -69,12 +69,14 @@
     state = X.newState(root, X.readSeed(root));
     root[X.STATE_KEY] = state;
     X.state = state;
-    X.addJournalEntry('bootstrap', root, 'mode=' + state.config.mode + ' copy=' + X.copyId +
-      (state.seededFrom ? ' seededFrom=' + state.seededFrom : ''));
+    if (X.isDebug()) {
+      X.debug('bootstrap', root, 'mode=' + state.config.mode + ' copy=' + X.copyId +
+        (state.seededFrom ? ' seededFrom=' + state.seededFrom : ''));
+    }
 
     state.active = state.config.mode !== 'off' && X.needsPolyfill(root);
     if (!state.active) {
-      X.addJournalEntry('inactive', root, state.config.mode === 'off' ? 'mode=off' : 'native XSLT works');
+      X.debug('inactive', root, state.config.mode === 'off' ? 'mode=off' : 'native XSLT works');
       return state;
     }
     if (state.config.prefetch) {
@@ -83,7 +85,7 @@
     // Opener first: if it reloads this window, patching it now is wasted
     // (and could reload frames for nothing).
     if (state.config.adoptOpener && X.handOverToOpener(root)) {
-      X.addJournalEntry('reloaded-by-opener', root);
+      X.debug('reloaded-by-opener', root);
       return state;
     }
     X.processWindow(root, 'bootstrap');
@@ -109,7 +111,6 @@
       seededFrom: seed.from || null,
       pending: {},
       popups: [],
-      journal: [],
       sweepTimer: null,
       sweepDelay: null,
       burstUntil: 0,
@@ -144,10 +145,10 @@
     try {
       api.bootstrap();
       var reloading = api.adopt(root, X.docOf(root).readyState !== 'loading') === true;
-      X.addJournalEntry('opener-adopted', openerRoot, reloading ? 'reloading this window' : '');
+      X.debug('opener-adopted', openerRoot, reloading ? 'reloading this window' : '');
       return reloading;
     } catch (e) {
-      X.warn('opener adoption failed', e);
+      X.warn('opener-adoption-failed', e);
       return false;
     }
   };
@@ -266,8 +267,7 @@
       trackedPopups: state.popups.length,
       windows: windows,
       xsltErrors: xsltErrors,
-      includesFailed: includesFailed,
-      journal: state.journal.slice(-40)
+      includesFailed: includesFailed
     };
   };
 
@@ -300,7 +300,7 @@
         X.hideLegacyButton(state);
         return !!state.config.showButton;
       } catch (e) {
-        X.warn('enable rule failed', e);
+        X.warn('enable-failed', e);
         return false;
       }
     },
@@ -309,9 +309,7 @@
       try {
         X.bootstrap();
         var diagnostics = X.diagnostics();
-        if (loaderWindow.console) {
-          loaderWindow.console.log(X.LOG_PREFIX, 'diagnostics', diagnostics);
-        }
+        X.debug('diagnostics', diagnostics);
         var lines = [
           'Version : ' + diagnostics.version + ' (polyfill ' + diagnostics.polyfillVersion + ')',
           'Mode : ' + diagnostics.config.mode + (diagnostics.active ? '' : ' (inactif : XSLT natif OK)'),
@@ -334,7 +332,7 @@
         lines.push('Rapport complet : copy(bnz.XsltPatch.report()) dans la console (F12).');
         X.showDialog(lines.join('\n'));
       } catch (e) {
-        X.warn('diagnostics failed', e);
+        X.warn('diagnostics-failed', e);
       }
     }
   };
