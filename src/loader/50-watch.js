@@ -97,7 +97,7 @@
     mark.action = X.installStub(win, detection) ? 'stub' : 'none';
     if (detection.needsEagerInstall) {
       mark.action = 'eager';
-      X.addJournalEntry('eager', win, reason + ' ' + JSON.stringify(detection.signals));
+      X.debug('eager', win, reason, detection.signals);
       X.installPolyfillAsync(win, detection);
     }
     if (mark.missed && win !== X.state.root) {
@@ -128,7 +128,7 @@
     if (detection && detection.needsPolyfill && detection.needsEagerInstall && !detection.polyfilled) {
       mark.action = 'eager';
       mark.info = detection;
-      X.addJournalEntry('eager-upgrade', win, JSON.stringify(detection.signals));
+      X.debug('eager-upgrade', win, detection.signals);
       X.installPolyfillAsync(win, detection);
     }
   };
@@ -145,7 +145,7 @@
     }
     try {
       if (win.__bnzRecovered) {
-        X.addJournalEntry('recover-skipped', win, 'window already recovered once');
+        X.debug('recover-skipped', win, 'window already recovered once');
         return false;
       }
     } catch (e) { /* ignore */ }
@@ -161,7 +161,7 @@
     }
     for (var i = 0; i < reloadedUrls.length; i++) {
       if (reloadedUrls[i] === url) {
-        X.addJournalEntry('reload-skipped', win, 'already reloaded once');
+        X.debug('reload-skipped', win, 'already reloaded once');
         return false;
       }
     }
@@ -178,13 +178,13 @@
       return false;
     }
     mark.action = 'reload';
-    X.addJournalEntry('reload', win, 'loaded before the patch');
+    X.debug('reload', win, 'loaded before the patch');
     X.startFastSweep();
     try {
       win.location.reload();
       return true;
     } catch (e) {
-      X.warn('reload failed', url, e);
+      X.warn('reload-failed', url, e);
       return false;
     }
   };
@@ -218,7 +218,7 @@
       var originalOpen = openFrom.open.__bnzOriginal || openFrom.open;
       reopened = originalOpen.call(openFrom, url, tempName, features);
     } catch (e) {
-      X.warn('reopen failed', url, e);
+      X.warn('reopen-failed', url, e);
       return false;
     }
     var usable = false;
@@ -226,7 +226,7 @@
       usable = !!reopened && reopened !== win && !reopened.closed;
     } catch (e) { /* ignore */ }
     if (!usable) {
-      X.addJournalEntry('reopen-blocked', win, url);
+      X.debug('reopen-blocked', url);
       return false;
     }
     var closed = false;
@@ -234,14 +234,14 @@
       win.close();
       closed = win.closed === true;
     } catch (e) {
-      X.warn('close failed', url, e);
+      X.warn('close-failed', url, e);
     }
     if (!closed) {
       // Not script-closable: keep the original, drop the replacement.
       try {
         reopened.close();
       } catch (e) { /* ignore */ }
-      X.addJournalEntry('reopen-close-refused', win, url);
+      X.debug('reopen-close-refused', url);
       return false;
     }
     mark.action = 'reload';
@@ -249,7 +249,7 @@
       reopened.__bnzRecovered = true;
       reopened.name = name;
     } catch (e) { /* ignore */ }
-    X.addJournalEntry('reopen', null, url);
+    X.debug('reopen', url);
     X.watchPopup(reopened, url);
     return true;
   };
@@ -283,7 +283,7 @@
     try {
       api.bootstrap();
     } catch (e) {
-      X.warn('popup bootstrap failed', X.safeUrl(win), e);
+      X.warn('popup-bootstrap-failed', win, e);
     }
   };
 
@@ -303,7 +303,7 @@
             X.watchPopup(popup, arguments[0]);
           }
         } catch (e) {
-          X.warn('popup watch failed', e);
+          X.warn('popup-watch-failed', e);
         }
         return popup;
       };
@@ -328,7 +328,7 @@
       state.popups.shift();
     }
     state.popups.push({ win: popup, started: new Date().getTime(), requestedUrl: String(requestedUrl || '') });
-    X.addJournalEntry('popup-watched', null, String(requestedUrl || ''));
+    X.debug('popup-watched', requestedUrl || '');
     X.startFastSweep();
     // Right now, while the popup is still on its initial about:blank: the
     // stub and loader copy set on this Window survive the navigation.
@@ -425,7 +425,7 @@
         X.sweepPopup(entry);
       }
     } catch (e) {
-      X.warn('sweep failed', e);
+      X.warn('sweep-failed', e);
     }
     state.sweepDelay = now < state.burstUntil ? state.config.sweepFastMs : state.config.sweepSlowMs;
     X.scheduleSweep(state.sweepDelay);
@@ -490,7 +490,7 @@
       observer.observe(doc, { childList: true, subtree: true });
       return true;
     } catch (e) {
-      X.warn('MutationObserver failed', e);
+      X.warn('observer-failed', e);
       return false;
     }
   };

@@ -50,6 +50,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
   de la marque de document (`mark.action` et ses valeurs), champs JSON de `report()`.
   Le champ `nativeUsable` du rapport garde son nom ; il vaut vrai aussi quand le polyfill
   ou un shim tiers est présent (commentaire ajouté dans le code).
+- **Journal : tout en console, et seulement en debug (#28).** Le journal en mémoire
+  (`state.journal`, 200 entrées que personne ne lisait hors debug) disparaît. Chaque action
+  qu'il enregistrait (`stub-installed`, `eager`, `reload`, `reopen-blocked`…) part dans la
+  console `[bnz.XsltPatch]` quand `debug` est actif, et nulle part sinon. Les fenêtres
+  passées au log ne sont résolues en URL qu'en debug.
+  - `X.warn` ne s'affiche plus hors debug. Hors debug, le loader n'écrit rien : un échec de
+    la règle Enable ou du téléchargement du polyfill ne laisse aucune trace en console.
+    Activer `bnz.XsltPatch.setDebug(true)` puis recharger pour les voir.
+  - `diagnostics()`, `report()` et le bouton de diagnostic restent. Leur objet perd le champ
+    `journal`. Le bouton n'écrit plus l'objet en console hors debug.
+  - Clé de configuration `maxLogEntries` retirée : une ancienne valeur dans
+    `bnzXsltPatchConfig` ou `localStorage` est ignorée sans erreur.
+  - Banc : les assertions qui lisaient le journal vérifient l'effet observable (marque du
+    document, fenêtre rechargée, garde `sessionStorage`) ou capturent la console en debug.
+    3 nouveaux cas : rien en console hors debug, y compris sur un téléchargement en 404 ;
+    en debug, ce 404 sort en avertissement.
 
 ### Corrigé
 

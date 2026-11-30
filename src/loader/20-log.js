@@ -1,4 +1,8 @@
   // ---- 20-log ----
+  // One channel: the console of this copy's loaderWindow, in debug only
+  // (config.debug). Outside debug the loader writes nothing and keeps nothing.
+  // Window arguments are logged as their URL, resolved only when debug is on,
+  // so callers pass `win` itself rather than X.safeUrl(win).
   X.LOG_PREFIX = '[bnz.XsltPatch]';
 
   X.safeUrl = function (win) {
@@ -9,39 +13,37 @@
     }
   };
 
-  // Keeps a bounded journal on the shared state (read by diagnostics).
-  X.addJournalEntry = function (action, win, detail) {
-    var state = X.state;
-    if (!state) {
-      return;
-    }
-    state.journal.push({
-      at: new Date().toISOString(),
-      action: action,
-      url: win ? X.safeUrl(win) : '',
-      detail: detail || ''
-    });
-    var max = state.config.maxLogEntries;
-    if (state.journal.length > max) {
-      state.journal.splice(0, state.journal.length - max);
-    }
-    X.debug(action, win ? X.safeUrl(win) : '', detail || '');
+  X.isDebug = function () {
+    return !!(X.state && X.state.config.debug && loaderWindow.console);
   };
 
+  X.isWindowObject = function (value) {
+    try {
+      return !!value && typeof value === 'object' && value.window === value;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  X.writeLog = function (method, args) {
+    var target = loaderWindow.console;
+    var line = [X.LOG_PREFIX];
+    for (var i = 0; i < args.length; i++) {
+      line.push(X.isWindowObject(args[i]) ? X.safeUrl(args[i]) : args[i]);
+    }
+    (target[method] || target.log).apply(target, line);
+  };
+
+  // X.debug(action, [win], [detail...])
   X.debug = function () {
-    if (!X.state || !X.state.config.debug || !loaderWindow.console) {
-      return;
+    if (X.isDebug()) {
+      X.writeLog('log', arguments);
     }
-    var args = Array.prototype.slice.call(arguments);
-    args.unshift(X.LOG_PREFIX);
-    loaderWindow.console.log.apply(loaderWindow.console, args);
   };
 
+  // Failures. Silent outside debug too: Ribbon.enable must leave no trace.
   X.warn = function () {
-    if (!loaderWindow.console) {
-      return;
+    if (X.isDebug()) {
+      X.writeLog('warn', arguments);
     }
-    var args = Array.prototype.slice.call(arguments);
-    args.unshift(X.LOG_PREFIX);
-    (loaderWindow.console.warn || loaderWindow.console.log).apply(loaderWindow.console, args);
   };

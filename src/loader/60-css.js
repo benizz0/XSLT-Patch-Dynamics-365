@@ -98,7 +98,7 @@
         fallbackLink.setAttribute('data-bnz-css-fallback', '1');
         link.parentNode.insertBefore(fallbackLink, link.nextSibling);
         mark.cssFallbacks = (mark.cssFallbacks || 0) + 1;
-        X.addJournalEntry('css-fallback', win, fallbackHref);
+        X.debug('css-fallback', win, fallbackHref);
       } catch (e) { /* never break the page */ }
     }
     if (!stillLoading && doc.readyState === 'complete') {
