@@ -9,6 +9,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Mesure de la taille du polyfill (#18).** `npm run size` affiche le tableau brut / gzip /
+  brotli du polyfill, de la glue emscripten et du wasm selon son encodage. L'encodage actuel
+  (chaîne binaire décodée en UTF-8) coûte +11 % brut, +7 % en gzip et +2 % en brotli par
+  rapport au wasm nu ; le base64 ferait pire. Le loader relève, pour chaque onglet, comment le
+  polyfill a été servi : encodage (`Content-Encoding`, ou `X-Content-Encoding-Over-Network`
+  sur Chrome 158), tailles Resource Timing, durée et nombre de téléchargements complets. Champs
+  `polyfillTransfer` et `loaderTransfer` de `diagnostics()` et `report()`, résumé dans la
+  boîte de diagnostic. `serve.mjs` compresse les web resources selon `Accept-Encoding`
+  (`--no-compress` ou `BNZ_NO_COMPRESS=1` pour l'on-premise sans compression).
 - **Build : garde-fou pour #13.** Une cible dont `organizationVersion` commence par `8.` doit
   avoir `"webResourceVerFormat": "integer"`. Sans la clé, le build passait et le loader 8.2
   repartait avec `?ver=1.0.0.10` (HTTP 500).

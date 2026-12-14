@@ -119,6 +119,7 @@ npm run build:82           # une seule cible
 node scripts/build.mjs --version 1.0.1.0
 node scripts/build.mjs --managed           # solutions gérées (..._managed.zip)
 npm run build:dev          # polyfill non minifié (debug)
+npm run size               # taille du polyfill : brut, gzip, brotli, par encodage du wasm
 .\scripts\build.ps1 -Target 8.2 -Version 1.0.1.0   # équivalent PowerShell
 ```
 
@@ -170,11 +171,20 @@ localStorage.removeItem('bnz.xsltpatch.config');
 | `cssFallbackLcid` | `'1033'` | Langue de repli pour une feuille de style en 404 (`''` : désactivé). |
 | `cssFallbackPatterns` | `/_static/css/` | Préfixes d'URL suivis d'un segment de langue, concernés par le repli (ex. `cui.css`, ribbon legacy). |
 
+Le rapport et la boîte de diagnostic indiquent aussi comment le polyfill a été servi
+(`polyfillTransfer`, issue #18) : encodage (`contentEncoding`, lu dans `Content-Encoding` ou,
+sur Chrome 158 qui masque cet en-tête, dans `X-Content-Encoding-Over-Network`), tailles
+Resource Timing, durée et nombre de téléchargements complets dans l'onglet (`count` à 2 :
+préchargement et stub en concurrence). Chrome 158 ne donne pas la taille compressée :
+`encodedBodySize` y vaut la taille décodée. Avec l'encodage relevé, `npm run size` donne la
+taille réellement transférée.
+
 ## Tester sans Dynamics
 
 ```powershell
 npm test          # build --check puis autotest headless (Chrome/Edge)
 npm run serve     # http://127.0.0.1:8282/ : banc de test manuel
+npm run serve -- --no-compress   # web resources non compressées (on-premise sans compression IIS)
 ```
 
 Le banc supprime `XSLTProcessor` pour simuler Chrome sans XSLT. Les Chrome récents, 158 par
@@ -189,6 +199,9 @@ AMD (comme RequireJS). Les cas vérifiés :
 - chaîne settings only → Recherche avancée ;
 - récupération d'une Recherche avancée ouverte à l'insu du patch ;
 - `cui.css` du ribbon legacy en 404 dans la langue de l'utilisateur, remplacée par la copie 1033.
+- relevé du téléchargement du polyfill (encodage, tailles). Le serveur compresse les web
+  resources (br, sinon gzip) comme Dynamics online ; `BNZ_NO_COMPRESS=1 npm test` rejoue le
+  banc sans compression.
 
 L'historique des versions est dans [CHANGELOG.md](CHANGELOG.md). Ce banc ne remplace pas un
 test sur une org réelle, 8.2 comme 9.2.
