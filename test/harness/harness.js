@@ -249,6 +249,29 @@
         JSON.stringify(window.__bnzXsltPolyfillLoaded));
       report('AMD define() not called (DYN-001)', window.__amdCalls === 0 ? 'pass' : 'fail', 'calls=' + window.__amdCalls);
 
+      // Issue #18: the download is measured (scripts/serve.mjs compresses
+      // web resources like Dynamics online). Resource Timing may come a tick
+      // after the XHR completes.
+      var transfer = await waitFor(function () {
+        var t = bnz.XsltPatch.diagnostics().polyfillTransfer;
+        return t && t.decodedBodySize !== null ? t : null;
+      }, 2000).catch(function () { return bnz.XsltPatch.diagnostics().polyfillTransfer; });
+      // Chrome 158 hides the compressed size (see X.recordTransfer): only
+      // the encoding is required, sizes must merely be consistent.
+      // `serve.mjs --no-compress`: no encoding, and the plain Content-Length
+      // must then be the whole body (a hidden encoding would leave it null).
+      var sizesConsistent = transfer && transfer.count >= 1 && transfer.textChars > 0 &&
+        (transfer.decodedBodySize === null ||
+          (transfer.decodedBodySize > transfer.textChars && transfer.encodedBodySize <= transfer.decodedBodySize));
+      var compressed = sizesConsistent && /^(gzip|br)$/.test(transfer.contentEncoding) && !!transfer.encodingHeader &&
+        (transfer.contentLength === null || transfer.contentLength < transfer.textChars);
+      var plain = sizesConsistent && transfer.contentEncoding === null && transfer.contentLength > transfer.textChars &&
+        (transfer.decodedBodySize === null || transfer.contentLength === transfer.decodedBodySize);
+      report('polyfill download measured: encoding and sizes consistent (#18)',
+        compressed || plain ? 'pass' : 'fail', (compressed ? 'compressed ' : plain ? 'plain ' : '') + JSON.stringify(transfer));
+      report('polyfill downloads in this tab (prefetch + lazy stub race, #18)', 'info',
+        transfer ? transfer.mode + ' first, count=' + transfer.count : 'none');
+
       // Issue #15 - DYN-010: upstream's window exports don't overwrite the page.
       var pageShowError = (function () {
         try { return window.showError(); } catch (e) { return 'ERROR: ' + e.message; }
