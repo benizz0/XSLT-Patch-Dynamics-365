@@ -17,6 +17,7 @@
     "check": "node scripts/build.mjs --check",
     "serve": "node scripts/serve.mjs",
     "test": "node scripts/build.mjs --check && node scripts/autotest.mjs",
+    "size": "node scripts/size.mjs",
     "vendor:status": "node scripts/vendor-status.mjs --latest",
     "clean": "node scripts/clean.mjs"
   },

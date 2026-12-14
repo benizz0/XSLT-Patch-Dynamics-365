@@ -49,6 +49,99 @@
     loader: { cacheKey: 'loaderSource', url: function () { return X.loaderUrl(); } }
   };
 
+  // Issue #18: what the server really sent (compression, size), to compare
+  // Dynamics online and on-premises. Headers are read on the same-origin XHR
+  // (IE11 included). Chrome 158 hides Content-Encoding / Content-Length of a
+  // compressed response from scripts and exposes the encoding as
+  // X-Content-Encoding-Over-Network instead; its Resource Timing then reports
+  // the decoded size as encodedBodySize, so the compressed size stays unknown.
+  // Resource Timing sizes are read when the browser has them (absent on IE11,
+  // or when the buffer is full).
+  // Recorded once per kind (first successful download); `count` tells how
+  // many full downloads happened (prefetch and lazy stub racing each other).
+  X.numberOrNull = function (value) {
+    var number = parseInt(value, 10);
+    return isNaN(number) ? null : number;
+  };
+
+  X.resourceTimingOf = function (url) {
+    var perf = loaderWindow.performance;
+    if (!perf || typeof perf.getEntriesByName !== 'function') {
+      return null;
+    }
+    var entries = perf.getEntriesByName(url);
+    if (!entries.length && typeof perf.getEntriesByType === 'function') {
+      // The client URL may differ from the request URL in letter case.
+      var lowerUrl = url.toLowerCase();
+      var all = perf.getEntriesByType('resource');
+      for (var i = 0; i < all.length; i++) {
+        if (String(all[i].name).toLowerCase() === lowerUrl) {
+          entries = [all[i]];
+        }
+      }
+    }
+    return entries.length ? entries[entries.length - 1] : null;
+  };
+
+  X.fillTransferTiming = function (transfer) {
+    if (transfer.decodedBodySize !== null) {
+      return true;
+    }
+    try {
+      var entry = X.resourceTimingOf(transfer.url);
+      if (!entry || typeof entry.decodedBodySize !== 'number') {
+        return false;
+      }
+      transfer.transferSize = typeof entry.transferSize === 'number' ? entry.transferSize : null;
+      transfer.encodedBodySize = typeof entry.encodedBodySize === 'number' ? entry.encodedBodySize : null;
+      transfer.decodedBodySize = entry.decodedBodySize;
+      transfer.durationMs = Math.round(entry.duration);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  X.recordTransfer = function (kind, xhr, url, mode, startedAt) {
+    try {
+      var transfers = X.state.transfers || (X.state.transfers = {});
+      var transfer = transfers[kind];
+      if (transfer) {
+        transfer.count++;
+        return;
+      }
+      var encodingHeader = 'Content-Encoding';
+      var contentEncoding = xhr.getResponseHeader(encodingHeader);
+      if (!contentEncoding) {
+        encodingHeader = 'X-Content-Encoding-Over-Network';
+        contentEncoding = xhr.getResponseHeader(encodingHeader);
+      }
+      transfer = {
+        url: url,
+        mode: mode,
+        count: 1,
+        contentEncoding: contentEncoding || null,
+        encodingHeader: contentEncoding ? encodingHeader : null,
+        contentLength: X.numberOrNull(xhr.getResponseHeader('Content-Length')),
+        textChars: xhr.responseText.length,
+        elapsedMs: new Date().getTime() - startedAt,
+        transferSize: null,
+        encodedBodySize: null,
+        decodedBodySize: null,
+        durationMs: null
+      };
+      transfers[kind] = transfer;
+      // The Resource Timing entry may be queued after readyState 4.
+      if (!X.fillTransferTiming(transfer)) {
+        loaderWindow.setTimeout(function () {
+          X.fillTransferTiming(transfer);
+        }, 0);
+      }
+    } catch (e) {
+      X.warn('transfer-record-failed', e);
+    }
+  };
+
   // Synchronous fetch: the lazy stub must answer `new XSLTProcessor()` now.
   // DYN-004: XHR decodes JS as UTF-8, which the single-file wasm needs.
   X.downloadSync = function (kind) {
@@ -57,8 +150,10 @@
     if (state[download.cacheKey]) {
       return state[download.cacheKey];
     }
+    var url = download.url();
+    var startedAt = new Date().getTime();
     var xhr = new loaderWindow.XMLHttpRequest();
-    xhr.open('GET', download.url(), false);
+    xhr.open('GET', url, false);
     if (xhr.overrideMimeType) {
       xhr.overrideMimeType('text/javascript; charset=utf-8');
     }
@@ -66,6 +161,7 @@
     if (xhr.status !== 200) {
       throw new Error(kind + ' download failed: HTTP ' + xhr.status);
     }
+    X.recordTransfer(kind, xhr, url, 'sync', startedAt);
     state[download.cacheKey] = xhr.responseText;
     return state[download.cacheKey];
   };
@@ -92,8 +188,10 @@
         }
       }
     };
+    var url = download.url();
+    var startedAt = new Date().getTime();
     var xhr = new loaderWindow.XMLHttpRequest();
-    xhr.open('GET', download.url(), true);
+    xhr.open('GET', url, true);
     if (xhr.overrideMimeType) {
       xhr.overrideMimeType('text/javascript; charset=utf-8');
     }
@@ -102,6 +200,7 @@
         return;
       }
       if (xhr.status === 200) {
+        X.recordTransfer(kind, xhr, url, 'async', startedAt);
         // A sync download may have filled the cache meanwhile: keep the first.
         state[download.cacheKey] = state[download.cacheKey] || xhr.responseText;
         flush(null, state[download.cacheKey]);
@@ -241,6 +340,7 @@
         clientUrl: X.state.clientUrl,
         polyfillSource: X.state.polyfillSource,
         loaderSource: source,
+        transfers: X.state.transfers,
         from: X.safeUrl(loaderWindow)
       };
       win.eval(source);

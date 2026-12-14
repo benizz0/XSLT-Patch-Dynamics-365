@@ -108,6 +108,7 @@
       clientUrl: seed.clientUrl || null,
       polyfillSource: seed.polyfillSource || null,
       loaderSource: seed.loaderSource || null,
+      transfers: seed.transfers || {},
       seededFrom: seed.from || null,
       pending: {},
       popups: [],
@@ -271,12 +272,62 @@
       clientUrl: state.clientUrl,
       polyfillUrl: X.polyfillUrl(),
       polyfillDownloaded: !!state.polyfillSource,
+      polyfillTransfer: X.transferReport('polyfill'),
+      loaderTransfer: X.transferReport('loader'),
       trackedPopups: state.popups.length,
       windows: windows,
       xsltErrors: xsltErrors,
       includesFailed: includesFailed,
       includesTruncated: includesTruncated
     };
+  };
+
+  // Issue #18: copy of the recorded transfer (see X.recordTransfer), or null
+  // when this tab did not download it (seeded copy, cached source).
+  X.transferReport = function (kind) {
+    var transfer = X.state.transfers && X.state.transfers[kind];
+    if (!transfer) {
+      return null;
+    }
+    X.fillTransferTiming(transfer);
+    var copy = {};
+    for (var key in transfer) {
+      if (Object.prototype.hasOwnProperty.call(transfer, key)) {
+        copy[key] = transfer[key];
+      }
+    }
+    return copy;
+  };
+
+  X.formatKb = function (bytes) {
+    return Math.round(bytes / 1024) + ' Ko';
+  };
+
+  // "1434 Ko, gzip, 510 Ko transférés" (French, like the dialog). The
+  // compressed size is shown only when the browser exposes it (see
+  // X.recordTransfer): `npm run size` gives it offline for each encoding.
+  X.describeTransfer = function (transfer) {
+    if (!transfer) {
+      return 'non mesuré dans cet onglet';
+    }
+    var parts = [];
+    var decoded = transfer.decodedBodySize;
+    parts.push(decoded ? X.formatKb(decoded) : transfer.textChars + ' caractères');
+    parts.push(transfer.contentEncoding ? transfer.contentEncoding : 'non compressé');
+    if (transfer.transferSize === 0 && decoded) {
+      parts.push('cache');
+    } else if (transfer.encodedBodySize && decoded && transfer.encodedBodySize < decoded) {
+      parts.push(X.formatKb(transfer.encodedBodySize) + ' transférés');
+    } else if (transfer.contentEncoding && transfer.contentLength) {
+      parts.push(X.formatKb(transfer.contentLength) + ' transférés');
+    } else if (transfer.contentEncoding) {
+      parts.push('taille compressée masquée par le navigateur');
+    }
+    parts.push(transfer.elapsedMs + ' ms');
+    if (transfer.count > 1) {
+      parts.push(transfer.count + ' téléchargements');
+    }
+    return parts.join(', ');
   };
 
   X.showDialog = function (text) {
@@ -321,7 +372,8 @@
         var lines = [
           'Version : ' + diagnostics.version + ' (polyfill ' + diagnostics.polyfillVersion + ')',
           'Mode : ' + diagnostics.config.mode + (diagnostics.active ? '' : ' (inactif : XSLT natif OK)'),
-          'Polyfill téléchargé : ' + (diagnostics.polyfillDownloaded ? 'oui' : 'non'),
+          'Polyfill téléchargé : ' + (diagnostics.polyfillDownloaded ? 'oui' : 'non') +
+            (diagnostics.polyfillDownloaded ? ' (' + X.describeTransfer(diagnostics.polyfillTransfer) + ')' : ''),
           'Popups suivies : ' + diagnostics.trackedPopups,
           'Fenêtres :'
         ];
