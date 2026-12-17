@@ -78,6 +78,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- **9.1 on-premise : `?ver=` avec des points sur les URL de web resources (#34).** Le loader
+  du paquet `crm91` envoyait la version de la solution (`?ver=1.0.1.0`) dans les URL qu'il
+  construit lui-même (polyfill, copie du loader). Comme CRM 8.2 (#13), le serveur répond en
+  erreur à un `ver` non entier. Toutes les cibles envoient maintenant l'entier
+  (`a.b.c.d` donne `a*1000000 + b*10000 + c*100 + d`, `1.0.1.0` donne `1000100`) : un seul
+  loader pour les trois paquets, `build/webresources` compris.
+  - Clé de cible `webResourceVerFormat` retirée de `solution.config.json`. Le build échoue si
+    une cible la porte encore. Ce contrôle remplace le garde-fou de #13 (ci-dessus).
+  - Le paquet `crm92` (online) change aussi de format : un `ver` entier n'a pas encore été
+    vérifié sur une org online. Le changement de `ver` invalide une fois le cache des web
+    resources.
+  - Correctif vérifié par le build et le banc seulement : à confirmer sur une org 9.1
+    on-premise et une org 9.2 online.
+
 - **Import refusé sur 9.1 on-premise : paquet vu comme généré en online (#32).** Le
   `solution.xml` de toutes les cibles portait `generatedBy="CrmLive"`, repris de l'export
   online de référence. Un serveur on-premise refuse un tel paquet (`0x8004806B`,
