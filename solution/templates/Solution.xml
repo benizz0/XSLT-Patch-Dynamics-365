@@ -1,4 +1,4 @@
-<ImportExportXml version="{{ORG_VERSION}}" SolutionPackageVersion="{{PACKAGE_VERSION}}" languagecode="{{BASE_LANGUAGE}}" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<ImportExportXml version="{{ORG_VERSION}}" SolutionPackageVersion="{{PACKAGE_VERSION}}" languagecode="{{BASE_LANGUAGE}}" generatedBy="{{GENERATED_BY}}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <SolutionManifest>
     <UniqueName>{{UNIQUE_NAME}}</UniqueName>
     <LocalizedNames>

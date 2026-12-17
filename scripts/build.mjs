@@ -251,6 +251,37 @@ function checkRibbonLocations(targetKey, target, ribbon) {
   }
 }
 
+// generatedBy on the solution.xml root tells the server which SKU exported the package.
+// An on-premise server refuses "CrmLive" with 0x8004806B (ImportSolutionPackageInvalidSku,
+// see #32). Online accepts "OnPremise". Dynamics was last sold on-premise as 9.1, so every
+// 8.x, 9.0 and 9.1 target must say "OnPremise".
+const GENERATED_BY_VALUES = ['OnPremise', 'CrmLive'];
+const ON_PREMISE_VERSION = /^(?:8|9\.[01])\./;
+
+function solutionGeneratedBy(targetKey, target) {
+  const value = target.generatedBy;
+  assert(
+    GENERATED_BY_VALUES.includes(value),
+    `Target ${targetKey}: "generatedBy" must be one of ${GENERATED_BY_VALUES.join(', ')}, got ${value}`
+  );
+  // Regression guard for #32.
+  assert(
+    !ON_PREMISE_VERSION.test(target.organizationVersion) || value === 'OnPremise',
+    `Target ${targetKey}: on-premise ${target.organizationVersion} refuses generatedBy="${value}" (0x8004806B), "generatedBy" must be "OnPremise" (#32)`
+  );
+  return value;
+}
+
+function checkSolutionRoot(targetKey, expectedGeneratedBy, xml) {
+  const rootTag = /<ImportExportXml\b[^>]*>/.exec(xml);
+  assert(rootTag, `${targetKey} solution.xml: no <ImportExportXml> root`);
+  const values = [...rootTag[0].matchAll(/\sgeneratedBy="([^"]*)"/g)].map((match) => match[1]);
+  assert(
+    values.length === 1 && values[0] === expectedGeneratedBy,
+    `${targetKey} solution.xml: root generatedBy is ${values.join(', ') || 'missing'}, expected ${expectedGeneratedBy}`
+  );
+}
+
 // Cache-buster (?ver=) on the web resource URLs the loader builds itself (#13). CRM 8.2
 // answers HTTP 500 to a non-integer ver ("1.0.0.9"), so its target uses an integer:
 // a.b.c.d -> a*1000000 + b*10000 + c*100 + d (b, c, d < 100, result fits an Int32).
@@ -304,8 +335,10 @@ function buildSolution(config, targetKey, version, webResourceContents, managed)
   }
   checkCustomizationsRoot(targetKey, target, customizations);
 
+  const generatedBy = solutionGeneratedBy(targetKey, target);
   const solution = fillTokens(read(fromRoot('solution', 'templates', 'Solution.xml')), {
     ...commonTokens,
+    GENERATED_BY: generatedBy,
     UNIQUE_NAME: xmlEscape(config.uniqueName),
     DISPLAY_NAME: xmlEscape(config.displayName),
     DESCRIPTION: xmlEscape(config.description),
@@ -321,6 +354,7 @@ function buildSolution(config, targetKey, version, webResourceContents, managed)
 
   checkXml('customizations.xml', customizations);
   checkXml('solution.xml', solution);
+  checkSolutionRoot(targetKey, generatedBy, solution);
 
   const files = [
     { name: 'solution.xml', data: Buffer.from(solution, 'utf8') },
