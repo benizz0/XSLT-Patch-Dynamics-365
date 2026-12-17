@@ -22,8 +22,7 @@
       "rootComponentBehavior": false,
       "stripCustomizationNodes": ["CustomControls", "EntityDataProviders"],
       "excludeRibbonCustomActions": ["bnz.XsltPatch.CustomAction.Global"],
-      "forbiddenRibbonLocations": ["Mscrm.GlobalTab"],
-      "webResourceVerFormat": "integer"
+      "forbiddenRibbonLocations": ["Mscrm.GlobalTab"]
     },
     "9.1": {
       "packageVersion": "9.1",

@@ -282,23 +282,25 @@ function checkSolutionRoot(targetKey, expectedGeneratedBy, xml) {
   );
 }
 
-// Cache-buster (?ver=) on the web resource URLs the loader builds itself (#13). CRM 8.2
-// answers HTTP 500 to a non-integer ver ("1.0.0.9"), so its target uses an integer:
-// a.b.c.d -> a*1000000 + b*10000 + c*100 + d (b, c, d < 100, result fits an Int32).
-function webResourceVer(targetKey, target, version) {
-  const format = target.webResourceVerFormat || 'version';
-  // Regression guard for #13: dropping the key from the 8.x target must not go unnoticed.
-  assert(
-    !/^8\./.test(target.organizationVersion) || format === 'integer',
-    `Target ${targetKey}: CRM 8.x answers HTTP 500 to a dotted ?ver=, "webResourceVerFormat" must be "integer" (#13)`
-  );
-  if (format === 'version') return version;
-  assert(format === 'integer', `Target ${targetKey}: "webResourceVerFormat" must be "version" or "integer", got ${format}`);
+// Cache-buster (?ver=) on the web resource URLs the loader builds itself. On-premise
+// servers answer HTTP 500 to a non-integer ver ("1.0.0.9"): CRM 8.2 (#13), then 9.1 (#34).
+// Every target sends an integer: a.b.c.d -> a*1000000 + b*10000 + c*100 + d (b, c, d < 100,
+// result fits an Int32). One loader serves every package.
+function webResourceVer(version) {
   const [a, b, c, d] = version.split('.').map(Number);
-  assert(b < 100 && c < 100 && d < 100, `Target ${targetKey}: version ${version} has a part >= 100, no integer ver possible`);
+  assert(b < 100 && c < 100 && d < 100, `Version ${version} has a part >= 100, no integer ?ver= possible`);
   const integerVer = a * 1000000 + b * 10000 + c * 100 + d;
-  assert(integerVer <= 2147483647, `Target ${targetKey}: integer ver ${integerVer} does not fit an Int32`);
+  assert(integerVer <= 2147483647, `Integer ?ver= ${integerVer} does not fit an Int32`);
   return String(integerVer);
+}
+
+// "webResourceVerFormat" was removed in #34: the dotted format broke 9.1 on-premise. A
+// leftover key fails the build instead of being silently ignored.
+function checkNoVerFormat(targetKey, target) {
+  assert(
+    !('webResourceVerFormat' in target),
+    `Target ${targetKey}: "webResourceVerFormat" was removed (#34), every target sends an integer ?ver=`
+  );
 }
 
 function buildSolution(config, targetKey, version, webResourceContents, managed) {
@@ -376,6 +378,7 @@ async function main() {
   assert(/^\d+\.\d+\.\d+\.\d+$/.test(version), `Version must be a.b.c.d, got ${version}`);
   const targets = args.targets.length ? args.targets : config.defaultTargets;
   checkWebResources(config);
+  const cacheBusterVer = webResourceVer(version);
 
   const polyfillWr = config.webResources.find((wr) => wr.build === 'polyfill');
   const loaderWr = config.webResources.find((wr) => wr.build === 'loader');
@@ -386,12 +389,10 @@ async function main() {
     LOADER_WEBRESOURCE: loaderWr.name
   };
 
-  console.log(`> web resources (solution ${version}, polyfill ${tokens.POLYFILL_VERSION})`);
+  console.log(`> web resources (solution ${version}, polyfill ${tokens.POLYFILL_VERSION}, ?ver=${cacheBusterVer})`);
   const contents = {};
   for (const wr of config.webResources) {
-    // build/webresources gets the loader with the default cache-buster; a target with
-    // another webResourceVerFormat gets its own copy in its package (see below).
-    if (wr.build === 'loader') contents[wr.name] = buildLoader({ ...tokens, WEBRESOURCE_VER: version });
+    if (wr.build === 'loader') contents[wr.name] = buildLoader({ ...tokens, WEBRESOURCE_VER: cacheBusterVer });
     else if (wr.build === 'polyfill') contents[wr.name] = await buildPolyfill(tokens, args.minify);
     else if (wr.source) contents[wr.name] = read(fromRoot(wr.source));
     else throw new Error(`Web resource ${wr.name}: needs "build" or "source"`);
@@ -400,18 +401,15 @@ async function main() {
     console.log(`  ${wr.name}  ${(Buffer.byteLength(contents[wr.name]) / 1024).toFixed(1)} KB`);
   }
 
+  assert(
+    contents[loaderWr.name].includes(`webResourceVer: '${cacheBusterVer}'`),
+    `loader does not carry webResourceVer '${cacheBusterVer}'`
+  );
+
   for (const targetKey of targets) {
     assert(config.targets[targetKey], `Unknown target ${targetKey} (see solution/solution.config.json "targets")`);
-    const cacheBusterVer = webResourceVer(targetKey, config.targets[targetKey], version);
-    const targetContents = cacheBusterVer === version
-      ? contents
-      : { ...contents, [loaderWr.name]: buildLoader({ ...tokens, WEBRESOURCE_VER: cacheBusterVer }) };
-    assert(
-      targetContents[loaderWr.name].includes(`webResourceVer: '${cacheBusterVer}'`),
-      `Target ${targetKey}: loader does not carry webResourceVer '${cacheBusterVer}'`
-    );
-    if (cacheBusterVer !== version) console.log(`> ${targetKey}: loader with ?ver=${cacheBusterVer}`);
-    const files = buildSolution(config, targetKey, version, targetContents, args.managed);
+    checkNoVerFormat(targetKey, config.targets[targetKey]);
+    const files = buildSolution(config, targetKey, version, contents, args.managed);
     const suffix = args.managed ? '_managed' : '';
     const targetTag = `crm${targetKey.replace('.', '')}${suffix}`;
     const stageDir = fromRoot('dist', targetTag);
