@@ -78,6 +78,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- **Import refusé sur 9.1 on-premise : paquet vu comme généré en online (#32).** Le
+  `solution.xml` de toutes les cibles portait `generatedBy="CrmLive"`, repris de l'export
+  online de référence. Un serveur on-premise refuse un tel paquet (`0x8004806B`,
+  `ImportSolutionPackageInvalidSku`). Nouvelle clé de cible `generatedBy` dans
+  `solution.config.json` : `OnPremise` pour `8.2` et `9.1`, `CrmLive` pour `9.2`, qui reste
+  le paquet online. Le build refuse toute autre valeur, refuse `CrmLive` sur une cible 8.x,
+  9.0 ou 9.1, et contrôle la racine du `solution.xml` produit.
+  - Le paquet `crm92` ne s'importe donc pas on-premise : prendre `crm91` (README mis à jour).
+  - Correctif vérifié par le build seulement : l'import réel en 9.1 on-premise reste à faire.
+
 - **Import en diamant : mauvaise précédence (DYN-006, #25).** Quand deux modules importent
   le même module, celui-ci n'était inliné qu'une fois, sous le premier, avec un rang trop
   bas : une règle du premier importeur l'emportait (`B;` au lieu de `D;` en libxslt natif).

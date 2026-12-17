@@ -22,10 +22,10 @@ Chaque release publie une solution gérée par version de Dynamics, nommée
 |-------|------|
 | `..._crm82_managed.zip` | CRM 8.2 |
 | `..._crm91_managed.zip` | Dynamics 9.0 et 9.1 on-premise |
-| `..._crm92_managed.zip` | Dynamics 9.0 à 9.2, online et on-premise |
+| `..._crm92_managed.zip` | Dynamics 365 online (9.2). Refusé on-premise (`0x8004806B`) |
 
 Le paquet `crm82` s'importe aussi en 9.x, mais sans le bouton de la barre globale UCI :
-en 9.x, prendre `crm91` ou `crm92`.
+en 9.x, prendre `crm91` en on-premise, `crm92` en online.
 
 1. Paramètres > Solutions > Importer, choisir le zip de la bonne cible.
 2. Publier toutes les personnalisations.
@@ -125,9 +125,9 @@ npm run size               # taille du polyfill : brut, gzip, brotli, par encoda
 
 | Cible | Pour | Différences |
 |-------|------|-------------|
-| `8.2` | CRM 8.2 (et importable en 9.x) | `SolutionPackageVersion="8.2"`, sans `behavior` sur les RootComponents, sans `CustomControls` ni `EntityDataProviders`, sans `OrganizationVersion`/`OrganizationSchemaType` sur la racine de `customizations.xml`, sans le bouton de la barre globale UCI (`Mscrm.GlobalTab`). Importé en 9.x, il ne couvre donc pas la barre globale UCI : préférer le paquet 9.x |
-| `9.1` | 9.0 et 9.1 on-premise | comme `9.2`, avec `SolutionPackageVersion="9.1"` |
-| `9.2` | 9.0 à 9.2, online et on-premise | métadonnées identiques à l'export de référence |
+| `8.2` | CRM 8.2 (et importable en 9.x) | `SolutionPackageVersion="8.2"`, sans `behavior` sur les RootComponents, sans `CustomControls` ni `EntityDataProviders`, sans `OrganizationVersion`/`OrganizationSchemaType` sur la racine de `customizations.xml`, sans le bouton de la barre globale UCI (`Mscrm.GlobalTab`), `generatedBy="OnPremise"`. Importé en 9.x, il ne couvre donc pas la barre globale UCI : préférer le paquet 9.x |
+| `9.1` | 9.0 et 9.1 on-premise | comme `9.2`, avec `SolutionPackageVersion="9.1"` et `generatedBy="OnPremise"` |
+| `9.2` | online (9.2) | métadonnées identiques à l'export de référence, dont `generatedBy="CrmLive"` : un serveur on-premise refuse ce paquet (`0x8004806B`) |
 
 Par défaut, la solution est **non gérée**. `--managed` produit une solution **gérée**
 (`<Managed>1</Managed>`, suffixe `_managed`). Ce sont celles publiées dans les releases
