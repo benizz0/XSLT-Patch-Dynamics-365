@@ -1,0 +1,72 @@
+name: Rapport de test
+description: Résultat d'un test ou retour sur une version, sur une org Dynamics réelle
+title: "[Test] "
+labels: ["test-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci pour votre retour, que le test ait réussi ou échoué.
+        Cette issue est publique : ne pas y mettre d'URL d'org, de nom de client ni de donnée personnelle.
+  - type: dropdown
+    id: dynamics-version
+    attributes:
+      label: Version de Dynamics
+      options:
+        - "8.2"
+        - "9.0"
+        - "9.1"
+        - "9.2"
+        - Autre (à préciser dans les détails)
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Onprem ou online
+      options:
+        - Onprem
+        - Online
+    validations:
+      required: true
+  - type: input
+    id: patch-version
+    attributes:
+      label: Version du dépôt
+      description: Version de la release importée
+      placeholder: 1.0.1.2
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Résultat
+      options:
+        - Tout fonctionne
+        - Fonctionne en partie
+        - Ne fonctionne pas
+        - Import de la solution refusé
+    validations:
+      required: true
+  - type: checkboxes
+    id: features
+    attributes:
+      label: Fonctions testées
+      options:
+        - label: Recherche avancée
+        - label: Partage
+        - label: Édition de formulaire
+        - label: Édition de vue
+        - label: Rapports SSRS
+        - label: Gestion des rôles
+        - label: SLA
+  - type: input
+    id: browser
+    attributes:
+      label: Navigateur et version
+      placeholder: Chrome 158
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails
+      description: Autres fonctions testées, ce qui ne marche pas, message ou code d'erreur
