@@ -41,6 +41,24 @@ La langue de base de la solution est 1036 (français). Pour une org dont la lang
 est différente, changer `baseLanguage` dans `solution/solution.config.json` et
 [construire la solution](#construire-la-solution).
 
+## Tests sur une org réelle
+
+« Testé » veut dire essayé sur une vraie org, pas seulement sur le
+[banc de test](#tester-sans-dynamics).
+
+| Version Dynamics | Onprem / online | Version dépôt | Testé | Specs testées |
+|------------------|-----------------|---------------|-------|---------------|
+| 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
+| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA |
+| 9.0 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
+| 8.2 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
+| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
+
+> Tout rapport de test ou retour sur une version est le bienvenu, que le test ait réussi ou
+> échoué : [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml) en
+> précisant la version de Dynamics, onprem ou online, la version du dépôt et les fonctions testées.
+
 ## Fonctionnement
 
 Un bouton « XSLT Patch » est ajouté au ribbon applicatif : grilles, formulaires et
@@ -131,8 +149,7 @@ npm run size               # taille du polyfill : brut, gzip, brotli, par encoda
 
 Par défaut, la solution est **non gérée**. `--managed` produit une solution **gérée**
 (`<Managed>1</Managed>`, suffixe `_managed`). Ce sont celles publiées dans les releases
-GitHub. Une solution gérée ne s'exporte pas et se désinstalle d'un bloc ; elle n'a pas
-encore été importée dans une org réelle.
+GitHub. Une solution gérée ne s'exporte pas et se désinstalle d'un bloc.
 
 **Avant chaque livraison, incrémenter la version** (`solution.config.json` ou `--version`)
 et compléter [CHANGELOG.md](CHANGELOG.md). La version sert de cache-buster (`?ver=`) pour les
