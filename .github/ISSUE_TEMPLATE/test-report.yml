@@ -1,72 +1,67 @@
-name: Rapport de test
-description: Résultat d'un test ou retour sur une version, sur une org Dynamics réelle
+name: Test report
+description: Test result or feedback on a version, on a real Dynamics org
 title: "[Test] "
 labels: ["test-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci pour votre retour, que le test ait réussi ou échoué.
-        Cette issue est publique : ne pas y mettre d'URL d'org, de nom de client ni de donnée personnelle.
+        Thank you for your feedback, whether the test passed or failed.
+        This issue is public: do not include any org URL, customer name or personal data.
   - type: dropdown
     id: dynamics-version
     attributes:
-      label: Version de Dynamics
+      label: Dynamics version
       options:
         - "8.2"
         - "9.0"
         - "9.1"
         - "9.2"
-        - Autre (à préciser dans les détails)
+        - Other (specify in the details)
     validations:
       required: true
   - type: dropdown
     id: hosting
     attributes:
-      label: Onprem ou online
+      label: On-prem or online
       options:
-        - Onprem
+        - On-prem
         - Online
     validations:
       required: true
   - type: input
     id: patch-version
     attributes:
-      label: Version du dépôt
-      description: Version de la release importée
+      label: Repository version
+      description: Version of the imported release
       placeholder: 1.0.1.2
     validations:
       required: true
   - type: dropdown
     id: result
     attributes:
-      label: Résultat
+      label: Result
       options:
-        - Tout fonctionne
-        - Fonctionne en partie
-        - Ne fonctionne pas
-        - Import de la solution refusé
+        - Everything works
+        - Partly works
+        - Does not work
+        - Solution import refused
     validations:
       required: true
   - type: checkboxes
     id: features
     attributes:
-      label: Fonctions testées
+      label: Features tested
       options:
-        - label: Recherche avancée
-        - label: Partage
-        - label: Édition de formulaire
-        - label: Édition de vue
-        - label: Rapports SSRS
-        - label: Gestion des rôles
+        - label: Advanced Find
+        - label: Sharing
+        - label: Form editing
+        - label: View editing
+        - label: SSRS reports
+        - label: Role management
         - label: SLA
-  - type: input
-    id: browser
-    attributes:
-      label: Navigateur et version
-      placeholder: Chrome 158
   - type: textarea
     id: details
     attributes:
-      label: Détails
-      description: Autres fonctions testées, ce qui ne marche pas, message ou code d'erreur
+      label: Details
+      description: Other features tested, what does not work, error message or code

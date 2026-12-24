@@ -1,260 +1,263 @@
-# XSLT Patch pour Dynamics CRM 8.2 → 9.2
+# XSLT Patch for Dynamics CRM 8.2 → 9.2
 
-Chrome retire le support natif de XSLT (`XSLTProcessor`, `<?xml-stylesheet?>`).
-Dynamics CRM 8.2 à 9.2 (on-premise et online, client web legacy comme UCI) contient
-encore du code qui s'en sert, en particulier autour des rapports SSRS. Les extensions
-navigateur existantes ne couvrent pas tous les cas : iframes, popups, pages de rapport.
+[FR](README.fr.md) - **EN**
 
-Cette solution Dynamics injecte un polyfill XSLT dans les fenêtres de l'application, sans
-extension ni poste à configurer. Le polyfill est un fork local de
+Chrome is removing native XSLT support (`XSLTProcessor`, `<?xml-stylesheet?>`).
+Dynamics CRM 8.2 to 9.2 (on-premise and online, legacy web client and UCI alike) still
+contains code that relies on it, especially around SSRS reports. Existing browser extensions
+do not cover every case: iframes, popups, report pages.
+
+This Dynamics solution injects an XSLT polyfill into the application's windows, with no
+extension to install and no workstation to configure. The polyfill is a local fork of
 [mfreed7/xslt_polyfill](https://github.com/mfreed7/xslt_polyfill) (libxslt + libxml2
-compilés en WebAssembly) avec des correctifs propres à Dynamics.
+compiled to WebAssembly) with Dynamics-specific fixes.
 
 ## Installation
 
-Télécharger la solution depuis la **[dernière release](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/latest)**.
+Download the solution from the **[latest release](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/latest)**.
 
-Chaque release publie une solution gérée par version de Dynamics, nommée
-`XSLT_Patch_<version>_crm<cible>_managed.zip`. La version y est écrite avec des `_`
-(`1_0_0_10` pour `1.0.0.10`), et `crm<cible>` donne la version de Dynamics sans le point :
+Each release publishes one managed solution per Dynamics version, named
+`XSLT_Patch_<version>_crm<target>_managed.zip`. The version is written with `_`
+(`1_0_0_10` for `1.0.0.10`), and `crm<target>` is the Dynamics version without the dot:
 
-| Asset | Pour |
-|-------|------|
+| Asset | For |
+|-------|-----|
 | `..._crm82_managed.zip` | CRM 8.2 |
-| `..._crm91_managed.zip` | Dynamics 9.0 et 9.1 on-premise |
-| `..._crm92_managed.zip` | Dynamics 365 online (9.2). Refusé on-premise (`0x8004806B`) |
+| `..._crm91_managed.zip` | Dynamics 9.0 and 9.1 on-premise |
+| `..._crm92_managed.zip` | Dynamics 365 online (9.2) |
 
-Le paquet `crm82` s'importe aussi en 9.x, mais sans le bouton de la barre globale UCI :
-en 9.x, prendre `crm91` en on-premise, `crm92` en online.
+The `crm82` package can also be imported into 9.x, but without the UCI global bar button:
+on 9.x, use `crm91` on-premise and `crm92` online.
 
-1. Paramètres > Solutions > Importer, choisir le zip de la bonne cible.
-2. Publier toutes les personnalisations.
-3. Vérifier : ouvrir une grille, puis lancer un rapport. Dans la console (F12) :
+1. Settings > Solutions > Import, then choose the zip for your target.
+2. Publish all customizations.
+3. Check: open a grid, then run a report. In the console (F12):
    `bnz.XsltPatch.diagnostics()`.
 
-> **Note :** après l'import, ou après une mise à jour de la solution, il peut être
-> nécessaire de recharger l'onglet Dynamics, voire de vider le cache du navigateur
-> (Ctrl+F5, ou Ctrl+Maj+Suppr). Un onglet ouvert avant l'import garde l'ancienne barre de
-> commande, et le navigateur peut servir une ancienne version des web resources.
+> **Note:** after importing or updating the solution, you may need to reload the Dynamics
+> tab, or even clear the browser cache (Ctrl+F5, or Ctrl+Shift+Del). A tab opened before the
+> import keeps the old command bar, and the browser may serve an old version of the web
+> resources.
 
-La langue de base de la solution est 1036 (français). Pour une org dont la langue de base
-est différente, changer `baseLanguage` dans `solution/solution.config.json` et
-[construire la solution](#construire-la-solution).
+**The base language of the solution is French (1036).** For an org with a different base
+language, change `baseLanguage` in `solution/solution.config.json` and
+[build the solution](#building-the-solution).
 
-## Tests sur une org réelle
+## Tests on a real org
 
-« Testé » veut dire essayé sur une vraie org, pas seulement sur le
-[banc de test](#tester-sans-dynamics).
+"Tested" means tried on a real org, not only on the
+[test bench](#testing-without-dynamics). "Not yet" means nobody has tried that version; it is
+not a failure.
 
-| Version Dynamics | Onprem / online | Version dépôt | Testé | Specs testées |
-|------------------|-----------------|---------------|-------|---------------|
-| 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
-| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA |
-| 9.0 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
-| 8.2 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ❌ | |
-| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
+| Dynamics version | On-prem / online | Repository version | Tested | Features tested |
+|------------------|------------------|--------------------|--------|-----------------|
+| 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS |
+| 9.1 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, role management, SLA |
+| 9.0 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
+| 8.2 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
+| 8.2 | On-prem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS |
 
-> Tout rapport de test ou retour sur une version est le bienvenu, que le test ait réussi ou
-> échoué : [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml) en
-> précisant la version de Dynamics, onprem ou online, la version du dépôt et les fonctions testées.
+> Test reports and feedback on any version are welcome, whether the test passed or failed:
+> [open an issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml)
+> with the Dynamics version, on-prem or online, the repository version and the features tested.
 
-## Fonctionnement
+## How it works
 
-Un bouton « XSLT Patch » est ajouté au ribbon applicatif : grilles, formulaires et
-sous-grilles de toutes les entités, Recherche avancée, pages sans entité (`BasicHomeTab`) et
-barre globale UCI (paquets 9.x seulement : elle n'existe pas en 8.2). Le bouton ne sert presque à rien. Ce qui compte, c'est sa **règle Enable**
-(`CustomRule`) : Dynamics l'évalue chaque fois qu'une barre de commande s'affiche, et c'est
-elle qui lance le patch.
+An "XSLT Patch" button is added to the application ribbon: grids, forms and subgrids of every
+entity, Advanced Find, pages without an entity (`BasicHomeTab`) and the UCI global bar (9.x
+packages only: it does not exist in 8.2). The button itself does almost nothing. What matters
+is its **Enable rule** (`CustomRule`): Dynamics evaluates it every time a command bar is
+displayed, and that is what starts the patch.
 
-1. **Détection.** La règle appelle `bnz.XsltPatch.Ribbon.enable`. Le loader remonte à la
-   fenêtre racine (même origine) puis parcourt chaque fenêtre accessible. Pour chacune, il
-   vérifie si un `XSLTProcessor` fonctionne, et s'il y a du XSLT dans la page : instruction
-   `<?xml-stylesheet?>`, éléments dans l'espace de noms XSL, URL de rapport SSRS.
-2. **Chargement du fork.** S'il manque un `XSLTProcessor` utilisable :
-   - page avec du XSLT ou page de rapport : le polyfill (`bnz_/xsltpatch/xsltpolyfill.js`,
-     environ 1,4 Mo) est téléchargé une fois puis exécuté dans la fenêtre ;
-   - sinon, le loader installe un **stub paresseux**. Le premier `new XSLTProcessor()`
-     télécharge et installe le vrai polyfill de façon synchrone. Une page qui n'utilise
-     jamais XSLT ne paie donc rien.
-3. **Polyfill.** `window.XSLTProcessor` est remplacé dans la fenêtre (son propre royaume
-   JS). Le code Dynamics existant fonctionne sans modification.
-4. **Surveillance (« 99 »).**
-   - `window.open` est intercepté dans chaque fenêtre de l'onglet. La popup reçoit le stub et
-     une copie du loader **tant qu'elle est encore sur `about:blank`**. Le navigateur réutilise
-     cette `Window` pour la première page chargée, qui voit donc le patch dès son premier script.
-     La copie suit ensuite la popup, ses iframes et ses propres popups, même si le ribbon de la
-     popup ne charge jamais. Cela couvre UCI → Paramètres avancés → Recherche avancée.
-   - Les iframes sont suivies de trois façons : hook `appendChild`/`insertBefore` (stub
-     synchrone avant navigation), `MutationObserver` et événement `load`.
-   - Un balayage de tout l'arbre de fenêtres tourne en continu : 25 ms après une ouverture,
-     400 ms le reste du temps.
-   - Une Recherche avancée trouvée **déjà chargée** sans XSLT est rouverte une fois par son
-     opener, cette fois sous surveillance dès `about:blank`.
-   - Une feuille de style `/_static/css/<langue>/…` en 404 (cas de `cui.css` en 1036 sur
-     online) est doublée par sa copie 1033 : sans elle, le ribbon legacy sort en texte brut.
+1. **Detection.** The rule calls `bnz.XsltPatch.Ribbon.enable`. The loader goes up to the
+   root window (same origin), then walks through every accessible window. For each one, it
+   checks whether an `XSLTProcessor` works and whether the page contains XSLT: an
+   `<?xml-stylesheet?>` instruction, elements in the XSL namespace, an SSRS report URL.
+2. **Loading the fork.** If there is no usable `XSLTProcessor`:
+   - page with XSLT, or report page: the polyfill (`bnz_/xsltpatch/xsltpolyfill.js`, about
+     1.4 MB) is downloaded once, then run in the window;
+   - otherwise, the loader installs a **lazy stub**. The first `new XSLTProcessor()` installs
+     the real polyfill synchronously, downloading it if the background preload (`prefetch`)
+     has not finished. A page that never uses XSLT therefore never runs the polyfill.
+3. **Polyfill.** `window.XSLTProcessor` is replaced in the window (its own JS realm).
+   Existing Dynamics code works unchanged.
+4. **Watching ("99").**
+   - `window.open` is intercepted in every window of the tab. The popup receives the stub and
+     a copy of the loader **while it is still on `about:blank`**. The browser reuses that
+     `Window` for the first page loaded, which therefore sees the patch from its very first
+     script. The copy then watches the popup, its iframes and its own popups, even if the
+     popup's ribbon never loads. This covers UCI → Advanced Settings → Advanced Find.
+   - Iframes are tracked in three ways: an `appendChild`/`insertBefore` hook (synchronous stub
+     before navigation), a `MutationObserver` and the `load` event.
+   - The whole window tree is swept continuously: every 25 ms after a window opens, every
+     400 ms the rest of the time.
+   - An Advanced Find window found **already loaded** without XSLT is reopened once by its
+     opener, this time watched from `about:blank`.
+   - A `/_static/css/<language>/…` stylesheet that returns 404 (as `cui.css` does in 1036
+     online) is supplemented with its 1033 copy: without it, the legacy ribbon renders as
+     plain text.
 
-La règle Enable renvoie `false`, donc le bouton est masqué en UCI. Dans le client web
-legacy, où un bouton désactivé reste visible, le loader le cache. En mode diagnostic, le
-bouton s'active et affiche l'état du patch.
+The Enable rule returns `false`, so the button is hidden in UCI. In the legacy web client,
+where a disabled button stays visible, the loader hides it. In diagnostic mode, the button is
+enabled and shows the state of the patch.
 
 ## Structure
 
 ```text
 .
 ├─ solution/
-│  ├─ solution.config.json   # nom, version, éditeur (bnz), langues, cibles 8.2/9.1/9.2, web resources (GUID fixes)
-│  ├─ templates/             # Solution.xml, Customizations.xml (avec jetons {{...}})
-│  ├─ ribbon/RibbonDiffXml.xml  # ribbon applicatif : bouton, commande, règle Enable
-│  └─ reference/9.2/         # export brut d'origine (base des métadonnées)
+│  ├─ solution.config.json   # name, version, publisher (bnz), languages, 8.2/9.1/9.2 targets, web resources (fixed GUIDs)
+│  ├─ templates/             # Solution.xml, Customizations.xml (with {{...}} tokens)
+│  ├─ ribbon/RibbonDiffXml.xml  # application ribbon: button, command, Enable rule
+│  └─ reference/9.2/         # original raw export (metadata baseline)
 ├─ src/
-│  ├─ loader/                # loader, en ES5 ; concaténé dans l'ordre des noms -> bnz_/xsltpatch/loader.js
-│  └─ polyfill/              # wrapper Dynamics autour du fork (prelude/postlude)
-├─ vendor/xslt_polyfill/     # fork local d'upstream (+ dist/xslt-wasm.js, glue emscripten)
-│  ├─ UPSTREAM.json          # commit et version d'origine
-│  └─ DYNAMICS_PATCHES.md    # correctifs appliqués et backlog
-├─ scripts/                  # build, zip, serveur de test, autotest, release, état du fork
-├─ .github/workflows/        # CI (tests) et Release (tag + solutions gérées)
-├─ test/harness/             # banc de test sans Dynamics (Xrm simulé, iframe, SSRS, Recherche avancée)
-├─ CHANGELOG.md              # historique des versions de la solution
-├─ build/                    # (généré) web resources prêtes
-└─ dist/                     # (généré) solutions .zip + version dépliée par cible
+│  ├─ loader/                # loader, in ES5; concatenated in name order -> bnz_/xsltpatch/loader.js
+│  └─ polyfill/              # Dynamics wrapper around the fork (prelude/postlude)
+├─ vendor/xslt_polyfill/     # local fork of upstream (+ dist/xslt-wasm.js, emscripten glue)
+│  ├─ UPSTREAM.json          # original commit and version
+│  └─ DYNAMICS_PATCHES.md    # applied fixes and backlog (in French)
+├─ scripts/                  # build, zip, test server, autotest, release, fork status
+├─ .github/workflows/        # CI (tests) and Release (tag + managed solutions)
+├─ test/harness/             # test bench without Dynamics (simulated Xrm, iframe, SSRS, Advanced Find)
+├─ CHANGELOG.md              # solution version history (in French)
+├─ build/                    # (generated) ready-to-use web resources
+└─ dist/                     # (generated) solution .zip files + unpacked version per target
 ```
 
-## Prérequis
+## Requirements
 
-- Node.js 18 ou plus récent (testé avec Node 24).
-- Pour `npm test` : Chrome ou Edge installé (sinon, renseigner `BROWSER=<chemin>`).
-- Pas besoin d'emscripten : la glue WASM est versionnée dans le fork. Il ne faut
-  recompiler libxslt que pour modifier `src/transform.c`, voir le README du fork.
+- Node.js 18 or later (tested with Node 24).
+- For `npm test`: Chrome or Edge installed (otherwise, set `BROWSER=<path>`).
+- No need for emscripten: the WASM glue is versioned in the fork. libxslt only has to be
+  recompiled to change `src/transform.c`, see the fork's README.
 
-## Construire la solution
+## Building the solution
 
 ```powershell
 npm install
 npm run build              # dist/XSLT_Patch_<version>_crm82.zip, ..._crm91.zip, ..._crm92.zip
-npm run build:82           # une seule cible
+npm run build:82           # a single target
 node scripts/build.mjs --version 1.0.1.0
-node scripts/build.mjs --managed           # solutions gérées (..._managed.zip)
-npm run build:dev          # polyfill non minifié (debug)
-npm run size               # taille du polyfill : brut, gzip, brotli, par encodage du wasm
-.\scripts\build.ps1 -Target 8.2 -Version 1.0.1.0   # équivalent PowerShell
+node scripts/build.mjs --managed           # managed solutions (..._managed.zip)
+npm run build:dev          # unminified polyfill (debug)
+npm run size               # polyfill size: raw, gzip, brotli, per wasm encoding
+.\scripts\build.ps1 -Target 8.2 -Version 1.0.1.0   # PowerShell equivalent
 ```
 
-| Cible | Pour | Différences |
-|-------|------|-------------|
-| `8.2` | CRM 8.2 (et importable en 9.x) | `SolutionPackageVersion="8.2"`, sans `behavior` sur les RootComponents, sans `CustomControls` ni `EntityDataProviders`, sans `OrganizationVersion`/`OrganizationSchemaType` sur la racine de `customizations.xml`, sans le bouton de la barre globale UCI (`Mscrm.GlobalTab`), `generatedBy="OnPremise"`. Importé en 9.x, il ne couvre donc pas la barre globale UCI : préférer le paquet 9.x |
-| `9.1` | 9.0 et 9.1 on-premise | comme `9.2`, avec `SolutionPackageVersion="9.1"` et `generatedBy="OnPremise"` |
-| `9.2` | online (9.2) | métadonnées identiques à l'export de référence, dont `generatedBy="CrmLive"` : un serveur on-premise refuse ce paquet (`0x8004806B`) |
+| Target | For | Differences |
+|--------|-----|-------------|
+| `8.2` | CRM 8.2 (can also be imported into 9.x) | `SolutionPackageVersion="8.2"`, no `behavior` on RootComponents, no `CustomControls` or `EntityDataProviders`, no `OrganizationVersion`/`OrganizationSchemaType` on the root of `customizations.xml`, no UCI global bar button (`Mscrm.GlobalTab`), `generatedBy="OnPremise"`. When imported into 9.x, it therefore does not cover the UCI global bar: prefer the 9.x package |
+| `9.1` | 9.0 and 9.1 on-premise | same as `9.2`, with `SolutionPackageVersion="9.1"` and `generatedBy="OnPremise"` |
+| `9.2` | online (9.2) | metadata identical to the reference export, including `generatedBy="CrmLive"` |
 
-Par défaut, la solution est **non gérée**. `--managed` produit une solution **gérée**
-(`<Managed>1</Managed>`, suffixe `_managed`). Ce sont celles publiées dans les releases
-GitHub. Une solution gérée ne s'exporte pas et se désinstalle d'un bloc.
+By default, the solution is **unmanaged**. `--managed` produces a **managed** solution
+(`<Managed>1</Managed>`, `_managed` suffix). Those are the ones published in the GitHub
+releases. A managed solution cannot be exported and is uninstalled as a whole.
 
-**Avant chaque livraison, incrémenter la version** (`solution.config.json` ou `--version`)
-et compléter [CHANGELOG.md](CHANGELOG.md). La version sert de cache-buster (`?ver=`) pour les
-web resources. CRM 8.2 et 9.1 on-premise répondent en erreur à un `ver` non entier : le
-loader de tous les paquets envoie la version sous forme d'entier (`1.0.0.10` donne
-`1000010`, `1.0.1.0` donne `1000100`).
+**Before each delivery, increment the version** (`solution.config.json` or `--version`) and
+update [CHANGELOG.md](CHANGELOG.md). The version is used as a cache-buster (`?ver=`) for the
+web resources. The loader sends it as an integer, in every package
+(`1.0.0.10` becomes `1000010`, `1.0.1.0` becomes `1000100`).
 
-Une solution construite localement s'importe comme indiqué dans [Installation](#installation).
+A locally built solution is imported as described in [Installation](#installation).
 
-## Configuration et diagnostic
+## Configuration and diagnostics
 
-Le comportement par défaut se règle dans `src/loader/10-config.js`. Il peut être surchargé
-sans redéployer, poste par poste, via `localStorage` (même origine que l'org) :
+The default behaviour is set in `src/loader/10-config.js`. It can be overridden without
+redeploying, one workstation at a time, through `localStorage` (same origin as the org):
 
 ```js
-// Console F12 sur l'org (dans la fenêtre concernée, ex. la popup Recherche avancée)
-copy(bnz.XsltPatch.report());   // rapport JSON (fenêtres, erreurs XSLT, includes) dans le presse-papiers
-bnz.XsltPatch.setDebug(true);   // logs + bouton visible, à recharger
-localStorage.setItem('bnz.xsltpatch.config', JSON.stringify({ mode: 'off' }));  // coupe-circuit
+// F12 console on the org (in the window concerned, e.g. the Advanced Find popup)
+copy(bnz.XsltPatch.report());   // JSON report (windows, XSLT errors, includes) to the clipboard
+bnz.XsltPatch.setDebug(true);   // logs + visible button, reload needed
+localStorage.setItem('bnz.xsltpatch.config', JSON.stringify({ mode: 'off' }));  // kill switch
 localStorage.removeItem('bnz.xsltpatch.config');
 ```
 
-| Clé | Défaut | Effet |
-|-----|--------|-------|
-| `mode` | `auto` | `auto` : polyfill seulement si `XSLTProcessor` manque ou est cassé. `always` : partout (tests). `off` : ne fait rien. |
-| `debug` | `false` | Logs console `[bnz.XsltPatch]`, avertissements compris. Seul canal de log : hors debug, le loader n'écrit rien (un échec de la règle Enable ne laisse aucune trace). |
-| `showButton` | `false` | Active le bouton de diagnostic. |
-| `watchFrames`, `watchPopups` | `true` | Suivi des iframes et des `window.open`. |
-| `propagateToPopups` | `true` | Copie du loader évaluée dans chaque popup suivie. |
-| `adoptOpener` | `true` | Une popup amorcée tardivement se confie à son opener, qui peut la rouvrir. |
-| `prefetch` | `true` | Préchargement du polyfill en arrière-plan au démarrage. |
-| `ssrsUrlPatterns` | `/crmreports/`, `reserved.reportviewerwebcontrol.axd`, `/reportserver` | URLs qui reçoivent le polyfill immédiatement. |
-| `advancedFindUrlPatterns` | `pagetype=advancedfind`, `/advancedfind/` | Idem, pour la Recherche avancée. |
-| `reloadIfMissedPatterns` | idem Recherche avancée | Pages rouvertes ou rechargées une fois si elles ont été chargées avant le patch. |
-| `sweepFastMs` / `sweepSlowMs` / `burstMs` | 25 / 400 / 15000 | Rythme du balayage des fenêtres. |
-| `cssFallbackLcid` | `'1033'` | Langue de repli pour une feuille de style en 404 (`''` : désactivé). |
-| `cssFallbackPatterns` | `/_static/css/` | Préfixes d'URL suivis d'un segment de langue, concernés par le repli (ex. `cui.css`, ribbon legacy). |
+| Key | Default | Effect |
+|-----|---------|--------|
+| `mode` | `auto` | `auto`: polyfill only if `XSLTProcessor` is missing or broken. `always`: everywhere (tests). `off`: does nothing. |
+| `debug` | `false` | `[bnz.XsltPatch]` console logs, warnings included. The only log channel: outside debug, the loader writes nothing (a failing Enable rule leaves no trace). |
+| `showButton` | `false` | Enables the diagnostics button. |
+| `hideLegacyButton` | `true` | Hides the disabled button in the legacy web client. |
+| `watchFrames`, `watchPopups` | `true` | Tracking of iframes and `window.open`. |
+| `propagateToPopups` | `true` | Copy of the loader evaluated in each tracked popup. |
+| `adoptOpener` | `true` | A popup that starts late hands over to its opener, which can reopen it. |
+| `prefetch` | `true` | Background preload of the polyfill at startup. |
+| `ssrsUrlPatterns` | `/crmreports/`, `reserved.reportviewerwebcontrol.axd`, `/reportserver` | URLs that receive the polyfill immediately. |
+| `advancedFindUrlPatterns` | `pagetype=advancedfind`, `/advancedfind/` | Same, for Advanced Find. |
+| `reloadIfMissedPatterns` | same as Advanced Find | Pages reopened or reloaded once if they were loaded before the patch. |
+| `sweepFastMs` / `sweepSlowMs` / `burstMs` | 25 / 400 / 15000 | Timing of the window sweep. |
+| `cssFallbackLcid` | `'1033'` | Fallback language for a stylesheet that returns 404 (`''`: disabled). |
+| `cssFallbackPatterns` | `/_static/css/` | URL prefixes followed by a language segment, covered by the fallback (e.g. `cui.css`, legacy ribbon). |
 
-Le rapport et la boîte de diagnostic indiquent aussi comment le polyfill a été servi
-(`polyfillTransfer`, issue #18) : encodage (`contentEncoding`, lu dans `Content-Encoding` ou,
-sur Chrome 158 qui masque cet en-tête, dans `X-Content-Encoding-Over-Network`), tailles
-Resource Timing, durée et nombre de téléchargements complets dans l'onglet (`count` à 2 :
-préchargement et stub en concurrence). Chrome 158 ne donne pas la taille compressée :
-`encodedBodySize` y vaut la taille décodée. Avec l'encodage relevé, `npm run size` donne la
-taille réellement transférée.
+The report and the diagnostics dialog also show how the polyfill was served
+(`polyfillTransfer`, issue #18): encoding (`contentEncoding`, read from `Content-Encoding` or,
+on Chrome 158, which hides that header, from `X-Content-Encoding-Over-Network`), Resource
+Timing sizes, duration and number of full downloads in the tab (`count` at 2: preload and stub
+running concurrently). Chrome 158 does not expose the compressed size: `encodedBodySize` holds
+the decoded size there. With the reported encoding, `npm run size` gives the size actually
+transferred.
 
-## Tester sans Dynamics
+## Testing without Dynamics
 
 ```powershell
-npm test          # build --check puis autotest headless (Chrome/Edge)
-npm run serve     # http://127.0.0.1:8282/ : banc de test manuel
-npm run serve -- --no-compress   # web resources non compressées (on-premise sans compression IIS)
+npm test          # build --check then headless autotest (Chrome/Edge)
+npm run serve     # http://127.0.0.1:8282/: manual test bench
+npm run serve -- --no-compress   # uncompressed web resources (on-premise without IIS compression)
 ```
 
-Le banc supprime `XSLTProcessor` pour simuler Chrome sans XSLT. Les Chrome récents, 158 par
-exemple, n'ont de toute façon plus XSLT. Il fournit aussi un faux `Xrm` et un faux `define`
-AMD (comme RequireJS). Les cas vérifiés :
+The bench removes `XSLTProcessor` to simulate Chrome without XSLT. Recent Chrome versions, 158
+for example, no longer have XSLT anyway. It also provides a fake `Xrm` and a fake AMD `define`
+(like RequireJS). Cases covered:
 
-- stub paresseux dans la fenêtre principale ;
-- iframe ajoutée dynamiquement ;
-- popup `/crmreports/viewer/` ;
-- Recherche avancée (`main.aspx?pagetype=advancedfind` avec une iframe `AdvFind.aspx` qui
-  appelle XSLT pendant le parsing) ;
-- chaîne settings only → Recherche avancée ;
-- récupération d'une Recherche avancée ouverte à l'insu du patch ;
-- `cui.css` du ribbon legacy en 404 dans la langue de l'utilisateur, remplacée par la copie 1033.
-- relevé du téléchargement du polyfill (encodage, tailles). Le serveur compresse les web
-  resources (br, sinon gzip) comme Dynamics online ; `BNZ_NO_COMPRESS=1 npm test` rejoue le
-  banc sans compression.
+- lazy stub in the main window;
+- dynamically added iframe;
+- `/crmreports/viewer/` popup;
+- Advanced Find (`main.aspx?pagetype=advancedfind` with an `AdvFind.aspx` iframe that calls
+  XSLT during parsing);
+- settings only → Advanced Find chain;
+- recovery of an Advanced Find window opened without the patch noticing;
+- legacy ribbon `cui.css` returning 404 in the user's language, replaced with the 1033 copy;
+- measurement of the polyfill download (encoding, sizes). The server compresses web resources
+  (br, otherwise gzip) like Dynamics online; with the environment variable
+  `BNZ_NO_COMPRESS=1`, `npm test` replays the bench without compression.
 
-L'historique des versions est dans [CHANGELOG.md](CHANGELOG.md). Ce banc ne remplace pas un
-test sur une org réelle, 8.2 comme 9.2.
+The version history is in [CHANGELOG.md](CHANGELOG.md) (in French). This bench does not replace
+a test on a real org, whether 8.2 or 9.2.
 
-## Limites connues
+## Known limitations
 
-- **Première navigation seulement.** La réutilisation de `about:blank` ne vaut que pour la
-  première navigation d'une popup ou d'une iframe. Les navigations suivantes (lien, reload,
-  iframe dont on change `src`) dépendent du balayage à 25 ms. Une page qui appelle XSLT dès le
-  `<head>` peut alors passer avant le patch.
-- Une Recherche avancée ouverte depuis une fenêtre où le loader n'a jamais tourné, et dont le
-  ribbon ne charge pas, n'est pas corrigée. Exemple : un onglet settings only ouvert par URL
-  directe, sur une page sans barre de commande.
-- Les popups ouvertes avec `noopener` ne sont pas suivies.
-- `document()` ne marche pas dans les appels synchrones (backlog DYN-101). `xsl:include` et
-  `xsl:import` sont résolus par XHR synchrone et recopiés dans la feuille (DYN-006).
-  `xsl:apply-imports` n'a alors plus rien à appliquer.
-- Une CSP sans `'wasm-unsafe-eval'` bloque le polyfill.
-- Le reste des limites upstream s'applique : voir `vendor/xslt_polyfill/README.md`.
+- **First navigation only.** `about:blank` is only reused for the first navigation of a popup
+  or iframe. Later navigations (link, reload, iframe whose `src` changes) depend on the 25 ms
+  sweep. A page that calls XSLT as early as its `<head>` can then run before the patch.
+- An Advanced Find window opened from a window where the loader never ran, and whose ribbon
+  does not load, is not fixed. Example: a settings only tab opened by direct URL, on a page
+  without a command bar.
+- Popups opened with `noopener` are not tracked.
+- `document()` does not work in synchronous calls (backlog DYN-101). `xsl:include` and
+  `xsl:import` are resolved by synchronous XHR and copied into the stylesheet (DYN-006).
+  `xsl:apply-imports` then has nothing left to apply.
+- A CSP without `'wasm-unsafe-eval'` blocks the polyfill.
+- The other upstream limitations apply: see `vendor/xslt_polyfill/README.md`.
 
-Les correctifs Dynamics (appliqués et prévus) sont listés dans
-[vendor/xslt_polyfill/DYNAMICS_PATCHES.md](vendor/xslt_polyfill/DYNAMICS_PATCHES.md).
+The Dynamics fixes (applied and planned) are listed in
+[vendor/xslt_polyfill/DYNAMICS_PATCHES.md](vendor/xslt_polyfill/DYNAMICS_PATCHES.md) (in French).
 
 ## Licences
 
-- Code de ce dépôt : BSD-3-Clause ([LICENSE](LICENSE)).
-- `vendor/xslt_polyfill` : fork local de
-  [mfreed7/xslt_polyfill](https://github.com/mfreed7/xslt_polyfill) (version et commit dans
+- Code in this repository: BSD-3-Clause ([LICENSE](LICENSE)).
+- `vendor/xslt_polyfill`: local fork of
+  [mfreed7/xslt_polyfill](https://github.com/mfreed7/xslt_polyfill) (version and commit in
   [UPSTREAM.json](vendor/xslt_polyfill/UPSTREAM.json)). BSD-3-Clause, © 2025 Mason Freed
   ([LICENSE](vendor/xslt_polyfill/LICENSE)).
-- `vendor/xslt_polyfill/dist/xslt-wasm.js` : repris du paquet npm
-  [xslt-polyfill](https://www.npmjs.com/package/xslt-polyfill) de la même version, même licence.
-- [libxml2](https://gitlab.gnome.org/GNOME/libxml2) et
-  [libxslt](https://gitlab.gnome.org/GNOME/libxslt) (projets GNOME, embarqués dans le WASM) :
-  licence MIT.
-- [Emscripten](https://github.com/emscripten-core/emscripten) (glue JavaScript du WASM) :
-  licence MIT / University of Illinois NCSA.
-- [terser](https://github.com/terser/terser) (minification au build, non livré) :
+- `vendor/xslt_polyfill/dist/xslt-wasm.js`: taken from the npm package
+  [xslt-polyfill](https://www.npmjs.com/package/xslt-polyfill) of the same version, same licence.
+- [libxml2](https://gitlab.gnome.org/GNOME/libxml2) and
+  [libxslt](https://gitlab.gnome.org/GNOME/libxslt) (GNOME projects, embedded in the WASM):
+  MIT licence.
+- [Emscripten](https://github.com/emscripten-core/emscripten) (JavaScript glue for the WASM):
+  MIT / University of Illinois NCSA licence.
+- [terser](https://github.com/terser/terser) (minification at build time, not shipped):
   BSD-2-Clause.

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guide pour les agents de code (Claude Code, Codex, Copilot…) qui travaillent sur ce dépôt.
-Le contexte fonctionnel est dans [README.md](README.md). Ce fichier fixe les règles.
+Le contexte fonctionnel est dans [README.md](README.md) (anglais) et [README.fr.md](README.fr.md) (français). Ce fichier fixe les règles.
 
 ## Le projet en une phrase
 
@@ -143,6 +143,7 @@ Il doit afficher `AUTOTEST PASS`. Si aucun navigateur n'est disponible, lancer a
 
 ## Style
 
-- Code et commentaires de code en anglais. Docs (`README`, `DYNAMICS_PATCHES`) en français.
+- Code et commentaires de code en anglais. Docs (`DYNAMICS_PATCHES`, `CHANGELOG`) en français.
+  Le README existe en anglais (`README.md`) et en français (`README.fr.md`) : modifier les deux ensemble.
 - 2 espaces, LF (voir `.editorconfig`). Les scripts de build sont des modules ES (`.mjs`)
   pour Node 18+.
