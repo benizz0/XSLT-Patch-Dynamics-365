@@ -57,7 +57,9 @@ body:
         - label: Sharing
         - label: Form editing
         - label: View editing
+        - label: Dashboard editing
         - label: SSRS reports
+        - label: Report Wizard
         - label: Role management
         - label: SLA
   - type: textarea

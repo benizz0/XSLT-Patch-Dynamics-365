@@ -279,6 +279,31 @@ test sur une org réelle, 8.2 comme 9.2.
 Les correctifs Dynamics (appliqués et prévus) sont listés dans
 [vendor/xslt_polyfill/DYNAMICS_PATCHES.md](vendor/xslt_polyfill/DYNAMICS_PATCHES.md).
 
+## Fonctions touchées par le retrait de XSLT
+
+Fonctions de Dynamics connues pour casser, en partie ou complètement, dans un navigateur sans
+XSLT. La liste n'est pas exhaustive : selon Microsoft, toute fonction du client web legacy peut
+s'afficher vide ou incomplète.
+
+| Fonction | Signalée par | Testée avec le patch |
+|----------|--------------|----------------------|
+| Recherche avancée | [Microsoft][mc] | ✅ |
+| Édition de formulaire | [Microsoft][mc] | ✅ |
+| Gestion des rôles | [Microsoft][mc] | ✅ |
+| Rapports SSRS (Report Viewer) | [Microsoft][mc] | ✅ |
+| Assistant Rapport | [Microsoft][mc] | Pas encore |
+| Édition de tableau de bord | [Microsoft][mc], [forum Dynamics][forum-dashboard] | Pas encore |
+| Édition de vue | Ce projet | ✅ |
+| Partage | Ce projet | ✅ |
+| SLA | Ce projet | ✅ |
+
+✅ : testée sur au moins une org réelle, les versions sont dans
+[Tests sur une org réelle](#tests-sur-une-org-réelle). Pour signaler un test ou une autre
+fonction touchée, [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml).
+
+[mc]: https://mc.merill.net/message/MC1592704
+[forum-dashboard]: https://community.dynamics.com/forums/thread/details/?threadid=8c91f69a-f1fa-f111-a2d0-000d3a54b202
+
 ## Licences
 
 - Code de ce dépôt : BSD-3-Clause ([LICENSE](LICENSE)).
