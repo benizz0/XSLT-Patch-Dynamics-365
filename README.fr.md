@@ -171,17 +171,17 @@ Une solution construite localement s'importe comme indiqué dans [Installation](
    `<URL de l'org>/api/data/v9.2/organizations?$select=languagecode`, en remplaçant `v9.2` par
    la version de l'org (`v8.2`, `v9.0`, `v9.1`). `languagecode` est l'identifiant de langue
    (LCID) : `1033` pour l'anglais, `1036` pour le français, `1031` pour l'allemand.
-2. **Lancer le build** avec ce LCID, pour la cible voulue :
+2. **Lancer le build** avec ce LCID, pour la cible de l'org (`8.2`, `9.1` ou `9.2`, voir le tableau
+   d'[Installation](#installation)) :
 
    ```powershell
    npm install
-   node scripts/build.mjs --managed --target 9.2 --base-language 1033 --out C:\temp\xslt-1033
+   node scripts/build.mjs --managed --target 9.2 --base-language 1033 --out C:\temp\xslt-1033.zip
    # équivalent PowerShell
-   .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -Out C:\temp\xslt-1033
+   .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -Out C:\temp\xslt-1033.zip
    ```
 
-3. **Choisir le zip** de la bonne cible dans le dossier de destination, selon le tableau
-   d'[Installation](#installation), puis l'importer.
+3. **Importer le zip** produit, ici `C:\temp\xslt-1033.zip`.
 
 Le nom du zip ne contient pas la langue : sans `--out`, deux builds de langues différentes
 s'écrasent dans `dist/`. `--out` ne reçoit que les zips, la version dépliée reste dans `dist/`.

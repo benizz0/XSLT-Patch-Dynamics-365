@@ -7,7 +7,7 @@
   .\scripts\build.ps1 -Target 8.2
   .\scripts\build.ps1 -Version 1.0.1.0 -NoMinify
   .\scripts\build.ps1 -Managed             # solutions managées
-  .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -Out C:\temp\xslt-1033
+  .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -Out C:\temp\xslt-1033.zip
   .\scripts\build.ps1 -Target 9.2 -Out .\test.zip   # nom exact du zip, une seule cible
 #>
 [CmdletBinding()]
