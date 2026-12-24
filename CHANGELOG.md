@@ -12,9 +12,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - **Build : langue de base et dossier de destination en option (#38).** `--base-language <LCID>`
   (`-BaseLanguage`) construit le paquet pour une org dont la langue de base n'est pas le
   français, sans modifier `solution.config.json`. Une valeur absente ou qui n'est pas un LCID
-  de 4 ou 5 chiffres fait échouer le build. `--out <dossier>` (`-OutDir`) choisit où écrire les
-  zips, dont le nom ne change pas. Par défaut, rien ne change : 1036 et `dist/`. Procédure
-  complète dans les deux README.
+  de 4 ou 5 chiffres fait échouer le build. `--out <dossier>` (`-Out`) choisit où écrire les
+  zips, dont le nom ne change pas. `--out <fichier>.zip` donne le nom exact, pour une seule
+  cible : avec plusieurs, le build échoue. Par défaut, rien ne change : 1036 et `dist/`.
+  Procédure complète dans les deux README.
 - **Libellés dans `solution.config.json` (#38).** La table `labels` remplace les textes écrits
   en dur dans `RibbonDiffXml.xml` et les clés `description` de la solution et des web resources
   (`descriptionLabel` y désigne le libellé). `default` est en anglais, une entrée par LCID le

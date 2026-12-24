@@ -142,6 +142,7 @@ node scripts/build.mjs --version 1.0.1.0
 node scripts/build.mjs --managed           # solutions gérées (..._managed.zip)
 node scripts/build.mjs --base-language 1033   # langue de base de l'org cible (défaut : 1036)
 node scripts/build.mjs --out C:\temp\xslt     # dossier de destination des zips (défaut : dist/)
+node scripts/build.mjs --target 9.2 --out .\test.zip   # nom exact du zip, une seule cible
 npm run build:dev          # polyfill non minifié (debug)
 npm run size               # taille du polyfill : brut, gzip, brotli, par encodage du wasm
 .\scripts\build.ps1 -Target 8.2 -Version 1.0.1.0   # équivalent PowerShell
@@ -176,7 +177,7 @@ Une solution construite localement s'importe comme indiqué dans [Installation](
    npm install
    node scripts/build.mjs --managed --target 9.2 --base-language 1033 --out C:\temp\xslt-1033
    # équivalent PowerShell
-   .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -OutDir C:\temp\xslt-1033
+   .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -Out C:\temp\xslt-1033
    ```
 
 3. **Choisir le zip** de la bonne cible dans le dossier de destination, selon le tableau
@@ -184,6 +185,8 @@ Une solution construite localement s'importe comme indiqué dans [Installation](
 
 Le nom du zip ne contient pas la langue : sans `--out`, deux builds de langues différentes
 s'écrasent dans `dist/`. `--out` ne reçoit que les zips, la version dépliée reste dans `dist/`.
+Une valeur qui finit par `.zip` donne le nom exact du fichier, remplacé s'il existe. Il faut
+alors une seule cible (`--target`), sinon le build échoue.
 
 `solution/solution.config.json` n'a pas à être modifié. Il fixe les valeurs par défaut et les textes :
 
