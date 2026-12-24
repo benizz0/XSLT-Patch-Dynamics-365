@@ -52,11 +52,11 @@ n'est pas un échec.
 | Version Dynamics | Onprem / online | Version dépôt | Testé | Specs testées |
 |------------------|-----------------|---------------|-------|---------------|
 | 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
-| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, modification de boîte aux lettres |
+| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA, modification de boîte aux lettres |
 | 9.0 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
 | 8.2 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
-| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
+| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, modification de boîte aux lettres |
 
 > Tout rapport de test ou retour sur une version est le bienvenu, que le test ait réussi ou
 > échoué : [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml) en
@@ -278,6 +278,30 @@ test sur une org réelle, 8.2 comme 9.2.
 
 Les correctifs Dynamics (appliqués et prévus) sont listés dans
 [vendor/xslt_polyfill/DYNAMICS_PATCHES.md](vendor/xslt_polyfill/DYNAMICS_PATCHES.md).
+
+## Fonctions touchées par le retrait de XSLT
+
+Fonctions de Dynamics connues pour casser, en partie ou complètement, dans un navigateur sans
+XSLT. La liste n'est pas exhaustive : selon Microsoft, toute fonction du client web legacy peut
+s'afficher vide ou incomplète.
+
+| Fonction | Signalée par | Testée avec le patch |
+|----------|--------------|----------------------|
+| Recherche avancée | Microsoft | ✅ |
+| Édition de formulaire | Microsoft | ✅ |
+| Gestion des rôles | Microsoft | ✅ |
+| Rapports SSRS (Report Viewer) | Microsoft | ✅ |
+| Assistant Rapport | Microsoft | Pas encore |
+| Édition de tableau de bord | Microsoft, forum Dynamics | Pas encore |
+| Édition de vue | Personnellement observé | ✅ |
+| Édition de web resource | Personnellement observé | Pas encore |
+| Modification de boîte aux lettres | Personnellement observé | ✅ |
+| Partage | Personnellement observé | ✅ |
+| SLA | Personnellement observé | ✅ |
+
+✅ : testée sur au moins une org réelle, les versions sont dans
+[Tests sur une org réelle](#tests-sur-une-org-réelle). Pour signaler un test ou une autre
+fonction touchée, [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml).
 
 ## Licences
 

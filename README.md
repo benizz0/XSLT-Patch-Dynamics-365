@@ -52,11 +52,11 @@ not a failure.
 | Dynamics version | On-prem / online | Repository version | Tested | Features tested |
 |------------------|------------------|--------------------|--------|-----------------|
 | 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS |
-| 9.1 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, role management, SLA |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, mailbox editing |
+| 9.1 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, role management, SLA, mailbox editing |
 | 9.0 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
 | 8.2 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
-| 8.2 | On-prem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS |
+| 8.2 | On-prem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, mailbox editing |
 
 > Test reports and feedback on any version are welcome, whether the test passed or failed:
 > [open an issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml)
@@ -277,6 +277,30 @@ a test on a real org, whether 8.2 or 9.2.
 
 The Dynamics fixes (applied and planned) are listed in
 [vendor/xslt_polyfill/DYNAMICS_PATCHES.md](vendor/xslt_polyfill/DYNAMICS_PATCHES.md) (in French).
+
+## Features affected by the XSLT removal
+
+Dynamics features known to break, partly or completely, in a browser without XSLT. The list is
+not exhaustive: according to Microsoft, any feature of the legacy web client may show up blank
+or incomplete.
+
+| Feature | Reported by | Tested with the patch |
+|---------|-------------|-----------------------|
+| Advanced Find | Microsoft | ✅ |
+| Form editing | Microsoft | ✅ |
+| Role management | Microsoft | ✅ |
+| SSRS reports (Report Viewer) | Microsoft | ✅ |
+| Report Wizard | Microsoft | Not yet |
+| Dashboard editing | Microsoft, Dynamics forum | Not yet |
+| View editing | Personally observed | ✅ |
+| Web resource editing | Personally observed | Not yet |
+| Mailbox editing | Personally observed | ✅ |
+| Sharing | Personally observed | ✅ |
+| SLA | Personally observed | ✅ |
+
+✅ means tested on at least one real org: the versions are in
+[Tests on a real org](#tests-on-a-real-org). To report a test or another affected feature,
+[open an issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml).
 
 ## Licences
 
