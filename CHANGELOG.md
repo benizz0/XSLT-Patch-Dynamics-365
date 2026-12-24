@@ -9,6 +9,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Build : langue de base et dossier de destination en option (#38).** `--base-language <LCID>`
+  (`-BaseLanguage`) construit le paquet pour une org dont la langue de base n'est pas le
+  français, sans modifier `solution.config.json`. Une valeur absente ou qui n'est pas un LCID
+  de 4 ou 5 chiffres fait échouer le build. `--out <dossier>` (`-OutDir`) choisit où écrire les
+  zips, dont le nom ne change pas. Par défaut, rien ne change : 1036 et `dist/`. Procédure
+  complète dans les deux README.
+- **Libellés dans `solution.config.json` (#38).** La table `labels` remplace les textes écrits
+  en dur dans `RibbonDiffXml.xml` et les clés `description` de la solution et des web resources
+  (`descriptionLabel` y désigne le libellé). `default` est en anglais, une entrée par LCID le
+  traduit. Le ribbon reçoit un libellé par langue de `labelLanguages`, jusqu'ici lu par aucun
+  script, plus la langue de base. Un libellé vide, absent de `default` ou inconnu fait échouer
+  le build. Dans le paquet 1036, seul le point final de l'infobulle anglaise disparaît.
 - **Mesure de la taille du polyfill (#18).** `npm run size` affiche le tableau brut / gzip /
   brotli du polyfill, de la glue emscripten et du wasm selon son encodage. L'encodage actuel
   (chaîne binaire décodée en UTF-8) coûte +11 % brut, +7 % en gzip et +2 % en brotli par

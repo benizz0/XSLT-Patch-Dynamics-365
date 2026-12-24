@@ -40,8 +40,8 @@ en 9.x, prendre `crm91` en on-premise, `crm92` en online.
 > commande, et le navigateur peut servir une ancienne version des web resources.
 
 **La langue de base de la solution est le français (1036).** Pour une org dont la langue de base
-est différente, changer `baseLanguage` dans `solution/solution.config.json` et
-[construire la solution](#construire-la-solution).
+est différente, construire le paquet dans cette langue : voir
+[Changer la langue de base](#changer-la-langue-de-base).
 
 ## Tests sur une org réelle
 
@@ -140,6 +140,8 @@ npm run build              # dist/XSLT_Patch_<version>_crm82.zip, ..._crm91.zip,
 npm run build:82           # une seule cible
 node scripts/build.mjs --version 1.0.1.0
 node scripts/build.mjs --managed           # solutions gérées (..._managed.zip)
+node scripts/build.mjs --base-language 1033   # langue de base de l'org cible (défaut : 1036)
+node scripts/build.mjs --out C:\temp\xslt     # dossier de destination des zips (défaut : dist/)
 npm run build:dev          # polyfill non minifié (debug)
 npm run size               # taille du polyfill : brut, gzip, brotli, par encodage du wasm
 .\scripts\build.ps1 -Target 8.2 -Version 1.0.1.0   # équivalent PowerShell
@@ -161,6 +163,34 @@ web resources. Le loader l'envoie sous forme d'entier, dans tous les paquets
 (`1.0.0.10` donne `1000010`, `1.0.1.0` donne `1000100`).
 
 Une solution construite localement s'importe comme indiqué dans [Installation](#installation).
+
+### Changer la langue de base
+
+1. **Trouver la langue de base de l'org.** Dans un navigateur connecté à l'org, ouvrir
+   `<URL de l'org>/api/data/v9.2/organizations?$select=languagecode`, en remplaçant `v9.2` par
+   la version de l'org (`v8.2`, `v9.0`, `v9.1`). `languagecode` est l'identifiant de langue
+   (LCID) : `1033` pour l'anglais, `1036` pour le français, `1031` pour l'allemand.
+2. **Lancer le build** avec ce LCID, pour la cible voulue :
+
+   ```powershell
+   npm install
+   node scripts/build.mjs --managed --target 9.2 --base-language 1033 --out C:\temp\xslt-1033
+   # équivalent PowerShell
+   .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -OutDir C:\temp\xslt-1033
+   ```
+
+3. **Choisir le zip** de la bonne cible dans le dossier de destination, selon le tableau
+   d'[Installation](#installation), puis l'importer.
+
+Le nom du zip ne contient pas la langue : sans `--out`, deux builds de langues différentes
+s'écrasent dans `dist/`. `--out` ne reçoit que les zips, la version dépliée reste dans `dist/`.
+
+`solution/solution.config.json` n'a pas à être modifié. Il fixe les valeurs par défaut et les textes :
+
+- `baseLanguage` : langue de base sans `--base-language` ;
+- `labelLanguages` : langues des libellés du ribbon. La langue de base est toujours ajoutée ;
+- `labels` : `default` contient tous les textes, courts et en anglais. Une entrée par LCID
+  (`"1036"`) en traduit tout ou partie. Une langue sans traduction prend le texte de `default`.
 
 ## Configuration et diagnostic
 
