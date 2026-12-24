@@ -52,11 +52,11 @@ n'est pas un échec.
 | Version Dynamics | Onprem / online | Version dépôt | Testé | Specs testées |
 |------------------|-----------------|---------------|-------|---------------|
 | 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
-| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, modification de boîte aux lettres |
+| 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA, modification de boîte aux lettres |
 | 9.0 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
 | 8.2 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
-| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
+| 8.2 | Onprem | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, modification de boîte aux lettres |
 
 > Tout rapport de test ou retour sur une version est le bienvenu, que le test ait réussi ou
 > échoué : [ouvrir une issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml) en
@@ -295,6 +295,7 @@ s'afficher vide ou incomplète.
 | Édition de tableau de bord | Microsoft, forum Dynamics | Pas encore |
 | Édition de vue | Personnellement observé | ✅ |
 | Édition de web resource | Personnellement observé | Pas encore |
+| Modification de boîte aux lettres | Personnellement observé | ✅ |
 | Partage | Personnellement observé | ✅ |
 | SLA | Personnellement observé | ✅ |
 
