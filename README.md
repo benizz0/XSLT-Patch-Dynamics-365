@@ -292,9 +292,9 @@ or incomplete.
 | SSRS reports (Report Viewer) | Microsoft | ✅ |
 | Report Wizard | Microsoft | Not yet |
 | Dashboard editing | Microsoft, Dynamics forum | Not yet |
-| View editing | This project | ✅ |
-| Sharing | This project | ✅ |
-| SLA | This project | ✅ |
+| View editing | Me | ✅ |
+| Sharing | Me | ✅ |
+| SLA | Me | ✅ |
 
 ✅ means tested on at least one real org: the versions are in
 [Tests on a real org](#tests-on-a-real-org). To report a test or another affected feature,
