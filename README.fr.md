@@ -295,7 +295,7 @@ s'afficher vide ou incomplète.
 | Édition de tableau de bord | Onprem (online : inconnu) | Microsoft, forum Dynamics | Pas encore |
 | Édition de vue | Onprem | Personnellement observé | ✅ |
 | Édition de web resource | Onprem | Personnellement observé | Pas encore |
-| Modification de boîte aux lettres | Toutes (online : contournement possible) | Personnellement observé | ✅ |
+| Modification de boîte aux lettres | Onprem | Personnellement observé | ✅ |
 | Partage | Toutes | Personnellement observé | ✅ |
 | SLA | Onprem | Personnellement observé | ✅ |
 

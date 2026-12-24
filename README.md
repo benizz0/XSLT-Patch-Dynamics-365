@@ -294,7 +294,7 @@ or incomplete.
 | Dashboard editing | On-prem (online: unknown) | Microsoft, Dynamics forum | Not yet |
 | View editing | On-prem | Personally observed | ✅ |
 | Web resource editing | On-prem | Personally observed | Not yet |
-| Mailbox editing | All (online: mitigation exists) | Personally observed | ✅ |
+| Mailbox editing | On-prem | Personally observed | ✅ |
 | Sharing | All | Personally observed | ✅ |
 | SLA | On-prem | Personally observed | ✅ |
 
