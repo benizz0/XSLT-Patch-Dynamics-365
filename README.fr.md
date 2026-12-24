@@ -285,19 +285,21 @@ Fonctions de Dynamics connues pour casser, en partie ou complètement, dans un n
 XSLT. La liste n'est pas exhaustive : selon Microsoft, toute fonction du client web legacy peut
 s'afficher vide ou incomplète.
 
-| Fonction | Signalée par | Testée avec le patch |
-|----------|--------------|----------------------|
-| Recherche avancée | Microsoft | ✅ |
-| Édition de formulaire | Microsoft | ✅ |
-| Gestion des rôles | Microsoft | ✅ |
-| Rapports SSRS (Report Viewer) | Microsoft | ✅ |
-| Assistant Rapport | Microsoft | Pas encore |
-| Édition de tableau de bord | Microsoft, forum Dynamics | Pas encore |
-| Édition de vue | Personnellement observé | ✅ |
-| Édition de web resource | Personnellement observé | Pas encore |
-| Modification de boîte aux lettres | Personnellement observé | ✅ |
-| Partage | Personnellement observé | ✅ |
-| SLA | Personnellement observé | ✅ |
+| Fonction | Édition | Signalée par | Testée avec le patch |
+|----------|---------|--------------|----------------------|
+| Recherche avancée | Toutes (online : contournement possible) | Microsoft | ✅ |
+| Édition de formulaire | Onprem | Microsoft | ✅ |
+| Gestion des rôles | Onprem | Microsoft | ✅ |
+| Rapports SSRS (Report Viewer) | Toutes | Microsoft | ✅ |
+| Assistant Rapport | Toutes | Microsoft | Pas encore |
+| Édition de tableau de bord | Onprem (online : inconnu) | Microsoft, forum Dynamics | Pas encore |
+| Édition de vue | Onprem | Personnellement observé | ✅ |
+| Édition de web resource | Onprem | Personnellement observé | Pas encore |
+| Modification de boîte aux lettres | Toutes (online : contournement possible) | Personnellement observé | ✅ |
+| Partage | Toutes | Personnellement observé | ✅ |
+| SLA | Onprem | Personnellement observé | ✅ |
+
+**Édition** : là où la fonction casse, `Onprem`, `Online` ou `Toutes` (les deux).
 
 ✅ : testée sur au moins une org réelle, les versions sont dans
 [Tests sur une org réelle](#tests-sur-une-org-réelle). Pour signaler un test ou une autre

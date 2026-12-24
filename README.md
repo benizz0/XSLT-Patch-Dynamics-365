@@ -284,19 +284,21 @@ Dynamics features known to break, partly or completely, in a browser without XSL
 not exhaustive: according to Microsoft, any feature of the legacy web client may show up blank
 or incomplete.
 
-| Feature | Reported by | Tested with the patch |
-|---------|-------------|-----------------------|
-| Advanced Find | Microsoft | ✅ |
-| Form editing | Microsoft | ✅ |
-| Role management | Microsoft | ✅ |
-| SSRS reports (Report Viewer) | Microsoft | ✅ |
-| Report Wizard | Microsoft | Not yet |
-| Dashboard editing | Microsoft, Dynamics forum | Not yet |
-| View editing | Personally observed | ✅ |
-| Web resource editing | Personally observed | Not yet |
-| Mailbox editing | Personally observed | ✅ |
-| Sharing | Personally observed | ✅ |
-| SLA | Personally observed | ✅ |
+| Feature | Edition | Reported by | Tested with the patch |
+|---------|---------|-------------|-----------------------|
+| Advanced Find | All (online: mitigation exists) | Microsoft | ✅ |
+| Form editing | On-prem | Microsoft | ✅ |
+| Role management | On-prem | Microsoft | ✅ |
+| SSRS reports (Report Viewer) | All | Microsoft | ✅ |
+| Report Wizard | All | Microsoft | Not yet |
+| Dashboard editing | On-prem (online: unknown) | Microsoft, Dynamics forum | Not yet |
+| View editing | On-prem | Personally observed | ✅ |
+| Web resource editing | On-prem | Personally observed | Not yet |
+| Mailbox editing | All (online: mitigation exists) | Personally observed | ✅ |
+| Sharing | All | Personally observed | ✅ |
+| SLA | On-prem | Personally observed | ✅ |
+
+**Edition** is where the feature breaks: `On-prem`, `Online` or `All` (both).
 
 ✅ means tested on at least one real org: the versions are in
 [Tests on a real org](#tests-on-a-real-org). To report a test or another affected feature,
