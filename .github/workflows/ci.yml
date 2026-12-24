@@ -35,6 +35,20 @@ jobs:
       - name: Test
         run: npm test
 
+      # 1031 is not in labelLanguages: its labels come from "labels.default" (#38).
+      # --check writes no zip, so the uploaded solutions stay in the default language.
+      - name: Check another base language
+        run: |
+          node scripts/build.mjs --check --base-language 1031
+          for target in crm82 crm91 crm92; do
+            grep -q '<Language>1031</Language>' "dist/$target/customizations.xml"
+            test "$(grep -c '<Title .*languagecode="1031"' "dist/$target/customizations.xml")" -eq 2
+          done
+          if node scripts/build.mjs --check --base-language fr; then
+            echo "::error::--base-language accepted a value that is not an LCID"
+            exit 1
+          fi
+
       - name: Build solutions (unmanaged and managed)
         run: |
           npm run build

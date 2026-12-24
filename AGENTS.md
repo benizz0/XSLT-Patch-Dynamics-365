@@ -16,6 +16,7 @@ charge un loader. Le loader détecte l'absence de XSLT natif et injecte un fork 
 | Installer | `npm install` (terser seulement) |
 | Build complet (zips 8.2, 9.1, 9.2) | `npm run build` |
 | Solutions gérées | `node scripts/build.mjs --managed` |
+| Autre langue de base, autre dossier | `node scripts/build.mjs --base-language 1033 --out <dossier>` |
 | Build sans zip, contrôles seuls | `npm run check` |
 | Tests (headless Chrome/Edge) | `npm test` |
 | Banc manuel | `npm run serve` puis http://127.0.0.1:8282/ |
@@ -132,7 +133,10 @@ Il doit afficher `AUTOTEST PASS`. Si aucun navigateur n'est disponible, lancer a
   RequireJS lèvent alors une erreur. Le wrapper masque `define`, `module` et `exports` (DYN-001).
 - Le wasm est encodé dans une chaîne JS qui doit être décodée en UTF-8. Le loader passe par
   XHR + `eval` plutôt que par `<script src>` (DYN-004).
-- Le langage de base de la solution (1036) doit correspondre à celui de l'org cible.
+- Le langage de base de la solution (1036) doit correspondre à celui de l'org cible :
+  `--base-language` au build, sans modifier `baseLanguage` (les releases restent en 1036).
+- Pas de texte affiché en dur dans `RibbonDiffXml.xml` : il va dans `labels` de
+  `solution.config.json`, en anglais court dans `default`, traduit par LCID si besoin.
 
 ## À ne pas faire sans demande explicite
 
