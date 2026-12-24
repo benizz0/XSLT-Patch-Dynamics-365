@@ -293,9 +293,10 @@ s'afficher vide ou incomplète.
 | Rapports SSRS (Report Viewer) | Microsoft | ✅ |
 | Assistant Rapport | Microsoft | Pas encore |
 | Édition de tableau de bord | Microsoft, forum Dynamics | Pas encore |
-| Édition de vue | Moi | ✅ |
-| Partage | Moi | ✅ |
-| SLA | Moi | ✅ |
+| Édition de vue | Personnellement observé | ✅ |
+| Édition de web resource | Personnellement observé | Pas encore |
+| Partage | Personnellement observé | ✅ |
+| SLA | Personnellement observé | ✅ |
 
 ✅ : testée sur au moins une org réelle, les versions sont dans
 [Tests sur une org réelle](#tests-sur-une-org-réelle). Pour signaler un test ou une autre
