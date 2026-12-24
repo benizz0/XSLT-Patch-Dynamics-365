@@ -9,6 +9,8 @@
     point d'injection du patch. Elle renvoie false hors diagnostic, donc le
     bouton est masqué en UCI ; en client web legacy le loader le cache.
     {{LOADER_LIBRARY}} est remplacé par le build ($webresource:bnz_/xsltpatch/loader.js).
+    Les libellés (LocLabels) sont générés par le build, un par langue : voir
+    "labels" et "labelLanguages" dans solution.config.json.
   -->
   <RibbonDiffXml>
     <CustomActions>
@@ -72,14 +74,12 @@
     <LocLabels>
       <LocLabel Id="bnz.XsltPatch.Button.Label">
         <Titles>
-          <Title description="XSLT Patch" languagecode="1036" />
-          <Title description="XSLT Patch" languagecode="1033" />
+{{RIBBON_TITLE_LABELS}}
         </Titles>
       </LocLabel>
       <LocLabel Id="bnz.XsltPatch.Button.ToolTip">
         <Titles>
-          <Title description="Diagnostic du correctif XSLT (polyfill)." languagecode="1036" />
-          <Title description="XSLT patch (polyfill) diagnostics." languagecode="1033" />
+{{RIBBON_DESCRIPTION_LABELS}}
         </Titles>
       </LocLabel>
     </LocLabels>

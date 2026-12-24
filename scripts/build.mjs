@@ -60,6 +60,45 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+// ---------- languages and labels ----------
+// Windows language id as Dynamics uses it: 1033, 1036, 2052, 14337...
+const LCID = /^[1-9]\d{3,4}$/;
+
+function checkLcid(value, label) {
+  assert(LCID.test(String(value ?? '')), `${label} must be an LCID of 4 or 5 digits (1033, 1036...), got ${value ?? 'nothing'}`);
+  return Number(value);
+}
+
+// Languages that get a label: "labelLanguages", plus the base language of the build.
+function labelLanguages(config, baseLanguage) {
+  assert(Array.isArray(config.labelLanguages), 'solution.config.json: "labelLanguages" must be an array of LCIDs');
+  const languages = config.labelLanguages.map((lcid) => checkLcid(lcid, 'solution.config.json: "labelLanguages" entry'));
+  return [...new Set([...languages, baseLanguage])];
+}
+
+// "labels.default" holds every label, "labels.<LCID>" overrides some of them.
+function checkLabels(labels) {
+  assert(labels && labels.default, 'solution.config.json: "labels.default" is missing');
+  for (const [language, entries] of Object.entries(labels)) {
+    if (language !== 'default') checkLcid(language, 'solution.config.json: "labels" key');
+    for (const [key, text] of Object.entries(entries)) {
+      assert(Object.hasOwn(labels.default, key), `Label ${key} (${language}) does not exist in "labels.default"`);
+      assert(typeof text === 'string' && text.trim(), `Label ${key} (${language}) is empty`);
+    }
+  }
+}
+
+function labelText(labels, key, language) {
+  assert(Object.hasOwn(labels.default, key), `Label ${key} is missing from "labels.default"`);
+  return labels[language]?.[key] ?? labels.default[key];
+}
+
+function labelTitlesXml(labels, key, languages) {
+  return languages
+    .map((language) => `          <Title description="${xmlEscape(labelText(labels, key, language))}" languagecode="${language}" />`)
+    .join('\n');
+}
+
 // ---------- web resources ----------
 function buildLoader(tokens) {
   const dir = fromRoot('src', 'loader');
@@ -132,14 +171,14 @@ function webResourcePath(name) {
   return `/WebResources/${name}`;
 }
 
-function webResourcesXml(config) {
+function webResourcesXml(config, baseLanguage) {
   return config.webResources
     .map(
       (wr) => `    <WebResource>
       <WebResourceId>{${wr.id}}</WebResourceId>
       <Name>${xmlEscape(wr.name)}</Name>
       <DisplayName>${xmlEscape(wr.displayName)}</DisplayName>
-      <Description>${xmlEscape(wr.description || '')}</Description>
+      <Description>${xmlEscape(labelText(config.labels, wr.descriptionLabel, baseLanguage))}</Description>
       <WebResourceType>${wr.type}</WebResourceType>
       <IntroducedVersion>1.0</IntroducedVersion>
       <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
@@ -303,13 +342,16 @@ function checkNoVerFormat(targetKey, target) {
   );
 }
 
-function buildSolution(config, targetKey, version, webResourceContents, managed) {
+function buildSolution(config, targetKey, version, webResourceContents, managed, baseLanguage) {
   const target = config.targets[targetKey];
   assert(target, `Unknown target ${targetKey} (see solution/solution.config.json "targets")`);
   const loaderWr = config.webResources.find((wr) => wr.build === 'loader');
 
+  const languages = labelLanguages(config, baseLanguage);
   const ribbon = stripRibbonCustomActions(targetKey, target, fillTokens(read(fromRoot('solution', 'ribbon', 'RibbonDiffXml.xml')), {
-    LOADER_LIBRARY: `$webresource:${loaderWr.name}`
+    LOADER_LIBRARY: `$webresource:${loaderWr.name}`,
+    RIBBON_TITLE_LABELS: labelTitlesXml(config.labels, 'ribbon_title', languages),
+    RIBBON_DESCRIPTION_LABELS: labelTitlesXml(config.labels, 'ribbon_description', languages)
   }, 'RibbonDiffXml.xml'));
   checkRibbonLocations(targetKey, target, ribbon);
   assert(/<CustomAction\s/.test(ribbon), `Target ${targetKey}: no CustomAction left, the loader would never load`);
@@ -317,7 +359,7 @@ function buildSolution(config, targetKey, version, webResourceContents, managed)
   const commonTokens = {
     ORG_VERSION: target.organizationVersion,
     PACKAGE_VERSION: target.packageVersion,
-    BASE_LANGUAGE: String(config.baseLanguage)
+    BASE_LANGUAGE: String(baseLanguage)
   };
 
   // CRM 8.2 XSD does not declare OrganizationVersion / OrganizationSchemaType on the
@@ -329,7 +371,7 @@ function buildSolution(config, targetKey, version, webResourceContents, managed)
     CUSTOMIZATIONS_ROOT_ATTRIBUTES: orgAttrs
       ? ` OrganizationVersion="${xmlEscape(target.organizationVersion)}" OrganizationSchemaType="Full"`
       : '',
-    WEB_RESOURCES: webResourcesXml(config),
+    WEB_RESOURCES: webResourcesXml(config, baseLanguage),
     RIBBON_DIFF_XML: ribbon
   }, 'Customizations.xml');
   for (const node of target.stripCustomizationNodes || []) {
@@ -343,7 +385,7 @@ function buildSolution(config, targetKey, version, webResourceContents, managed)
     GENERATED_BY: generatedBy,
     UNIQUE_NAME: xmlEscape(config.uniqueName),
     DISPLAY_NAME: xmlEscape(config.displayName),
-    DESCRIPTION: xmlEscape(config.description),
+    DESCRIPTION: xmlEscape(labelText(config.labels, 'solution_description', baseLanguage)),
     VERSION: version,
     MANAGED: managed ? '1' : '0',
     PUBLISHER_UNIQUE_NAME: xmlEscape(config.publisher.uniqueName),
@@ -377,7 +419,9 @@ async function main() {
   const version = args.version || config.version;
   assert(/^\d+\.\d+\.\d+\.\d+$/.test(version), `Version must be a.b.c.d, got ${version}`);
   const targets = args.targets.length ? args.targets : config.defaultTargets;
+  const baseLanguage = checkLcid(config.baseLanguage, 'solution.config.json: "baseLanguage"');
   checkWebResources(config);
+  checkLabels(config.labels);
   const cacheBusterVer = webResourceVer(version);
 
   const polyfillWr = config.webResources.find((wr) => wr.build === 'polyfill');
@@ -389,7 +433,7 @@ async function main() {
     LOADER_WEBRESOURCE: loaderWr.name
   };
 
-  console.log(`> web resources (solution ${version}, polyfill ${tokens.POLYFILL_VERSION}, ?ver=${cacheBusterVer})`);
+  console.log(`> web resources (solution ${version}, polyfill ${tokens.POLYFILL_VERSION}, ?ver=${cacheBusterVer}, base language ${baseLanguage})`);
   const contents = {};
   for (const wr of config.webResources) {
     if (wr.build === 'loader') contents[wr.name] = buildLoader({ ...tokens, WEBRESOURCE_VER: cacheBusterVer });
@@ -409,7 +453,7 @@ async function main() {
   for (const targetKey of targets) {
     assert(config.targets[targetKey], `Unknown target ${targetKey} (see solution/solution.config.json "targets")`);
     checkNoVerFormat(targetKey, config.targets[targetKey]);
-    const files = buildSolution(config, targetKey, version, contents, args.managed);
+    const files = buildSolution(config, targetKey, version, contents, args.managed, baseLanguage);
     const suffix = args.managed ? '_managed' : '';
     const targetTag = `crm${targetKey.replace('.', '')}${suffix}`;
     const stageDir = fromRoot('dist', targetTag);
