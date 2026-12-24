@@ -286,12 +286,12 @@ or incomplete.
 
 | Feature | Reported by | Tested with the patch |
 |---------|-------------|-----------------------|
-| Advanced Find | [Microsoft][mc] | ✅ |
-| Form editing | [Microsoft][mc] | ✅ |
-| Role management | [Microsoft][mc] | ✅ |
-| SSRS reports (Report Viewer) | [Microsoft][mc] | ✅ |
-| Report Wizard | [Microsoft][mc] | Not yet |
-| Dashboard editing | [Microsoft][mc], [Dynamics forum][forum-dashboard] | Not yet |
+| Advanced Find | Microsoft | ✅ |
+| Form editing | Microsoft | ✅ |
+| Role management | Microsoft | ✅ |
+| SSRS reports (Report Viewer) | Microsoft | ✅ |
+| Report Wizard | Microsoft | Not yet |
+| Dashboard editing | Microsoft, Dynamics forum | Not yet |
 | View editing | This project | ✅ |
 | Sharing | This project | ✅ |
 | SLA | This project | ✅ |
@@ -299,9 +299,6 @@ or incomplete.
 ✅ means tested on at least one real org: the versions are in
 [Tests on a real org](#tests-on-a-real-org). To report a test or another affected feature,
 [open an issue](https://github.com/benizz0/XSLT-Patch-Dynamics-365/issues/new?template=test-report.yml).
-
-[mc]: https://mc.merill.net/message/MC1592704
-[forum-dashboard]: https://community.dynamics.com/forums/thread/details/?threadid=8c91f69a-f1fa-f111-a2d0-000d3a54b202
 
 ## Licences
 
