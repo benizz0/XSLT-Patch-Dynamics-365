@@ -52,7 +52,7 @@ not a failure.
 | Dynamics version | On-prem / online | Repository version | Tested | Features tested |
 |------------------|------------------|--------------------|--------|-----------------|
 | 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, mailbox editing |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS |
 | 9.1 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Advanced Find, sharing, form editing, view editing, SSRS, role management, SLA, mailbox editing |
 | 9.0 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
 | 8.2 | On-prem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Not yet | |
