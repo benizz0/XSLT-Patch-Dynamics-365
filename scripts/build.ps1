@@ -7,6 +7,7 @@
   .\scripts\build.ps1 -Target 8.2
   .\scripts\build.ps1 -Version 1.0.1.0 -NoMinify
   .\scripts\build.ps1 -Managed             # solutions managées
+  .\scripts\build.ps1 -Managed -Target 9.2 -BaseLanguage 1033 -OutDir C:\temp\xslt-1033
 #>
 [CmdletBinding()]
 param(
@@ -15,7 +16,9 @@ param(
   [string] $Version,
   [switch] $NoMinify,
   [switch] $Check,
-  [switch] $Managed
+  [switch] $Managed,
+  [string] $BaseLanguage,
+  [string] $OutDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +38,8 @@ if ($Version) { $argsList += @('--version', $Version) }
 if ($NoMinify) { $argsList += '--no-minify' }
 if ($Check) { $argsList += '--check' }
 if ($Managed) { $argsList += '--managed' }
+if ($PSBoundParameters.ContainsKey('BaseLanguage')) { $argsList += @('--base-language', $BaseLanguage) }
+if ($PSBoundParameters.ContainsKey('OutDir')) { $argsList += @('--out', $OutDir) }
 
 & node @argsList
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

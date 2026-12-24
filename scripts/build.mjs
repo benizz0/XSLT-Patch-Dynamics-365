@@ -7,6 +7,10 @@
 //   node scripts/build.mjs --managed       -> managed solutions (<Managed>1</Managed>)
 //   node scripts/build.mjs --no-minify     -> readable polyfill (debug)
 //   node scripts/build.mjs --check         -> build web resources + checks, no zip
+//   node scripts/build.mjs --base-language 1033
+//                                          -> base language (LCID) of the target org,
+//                                             default: "baseLanguage" of solution.config.json
+//   node scripts/build.mjs --out <folder>  -> where to write the zips, default: dist/
 //
 // Outputs:
 //   build/webresources/<web resource name>   (served by `npm run serve`)
@@ -24,7 +28,7 @@ const VENDOR = fromRoot('vendor', 'xslt_polyfill');
 
 // ---------- args ----------
 function parseArgs(argv) {
-  const args = { targets: [], version: null, minify: true, check: false, managed: false };
+  const args = { targets: [], version: null, minify: true, check: false, managed: false, baseLanguage: null, out: null };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--target') args.targets.push(argv[++i]);
@@ -32,11 +36,16 @@ function parseArgs(argv) {
     else if (arg === '--no-minify') args.minify = false;
     else if (arg === '--check') args.check = true;
     else if (arg === '--managed') args.managed = true;
-    else if (arg === '--help' || arg === '-h') {
-      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 16).join('\n'));
+    else if (arg === '--base-language') args.baseLanguage = checkLcid(argv[++i], '--base-language');
+    else if (arg === '--out') {
+      args.out = argv[++i];
+      assert(args.out && !args.out.startsWith('--'), '--out needs a folder');
+    } else if (arg === '--help' || arg === '-h') {
+      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).join('\n'));
       process.exit(0);
     } else throw new Error(`Unknown argument: ${arg}`);
   }
+  assert(!(args.out && args.check), '--out cannot be used with --check, which writes no zip');
   return args;
 }
 
@@ -419,7 +428,8 @@ async function main() {
   const version = args.version || config.version;
   assert(/^\d+\.\d+\.\d+\.\d+$/.test(version), `Version must be a.b.c.d, got ${version}`);
   const targets = args.targets.length ? args.targets : config.defaultTargets;
-  const baseLanguage = checkLcid(config.baseLanguage, 'solution.config.json: "baseLanguage"');
+  const baseLanguage = args.baseLanguage ?? checkLcid(config.baseLanguage, 'solution.config.json: "baseLanguage"');
+  const zipDir = args.out ? path.resolve(args.out) : fromRoot('dist');
   checkWebResources(config);
   checkLabels(config.labels);
   const cacheBusterVer = webResourceVer(version);
@@ -464,9 +474,9 @@ async function main() {
       continue;
     }
     const zipName = `${config.uniqueName}_${version.replace(/\./g, '_')}_${targetTag}.zip`;
-    const zipPath = fromRoot('dist', zipName);
+    const zipPath = path.join(zipDir, zipName);
     write(zipPath, createZip(files));
-    console.log(`> ${targetKey}${suffix}: dist/${zipName}  ${(fs.statSync(zipPath).size / 1024).toFixed(1)} KB`);
+    console.log(`> ${targetKey}${suffix}: ${args.out ? zipPath : `dist/${zipName}`}  ${(fs.statSync(zipPath).size / 1024).toFixed(1)} KB`);
   }
 }
 
