@@ -1,4 +1,4 @@
-# XSLT Patch pour Dynamics CRM 8.2 → 9.2
+# XSLT Patch pour Dynamics CRM 8.2, 9.1, 9.2
 
 **FR** - [EN](README.md)
 
