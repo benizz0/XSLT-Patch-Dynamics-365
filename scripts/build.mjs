@@ -11,6 +11,8 @@
 //                                          -> base language (LCID) of the target org,
 //                                             default: "baseLanguage" of solution.config.json
 //   node scripts/build.mjs --out <folder>  -> where to write the zips, default: dist/
+//   node scripts/build.mjs --target 9.2 --out <file>.zip
+//                                          -> exact zip name, for a single target
 //
 // Outputs:
 //   build/webresources/<web resource name>   (served by `npm run serve`)
@@ -39,9 +41,9 @@ function parseArgs(argv) {
     else if (arg === '--base-language') args.baseLanguage = checkLcid(argv[++i], '--base-language');
     else if (arg === '--out') {
       args.out = argv[++i];
-      assert(args.out && !args.out.startsWith('--'), '--out needs a folder');
+      assert(args.out && !args.out.startsWith('--'), '--out needs a folder or a .zip file name');
     } else if (arg === '--help' || arg === '-h') {
-      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).join('\n'));
+      console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 20).join('\n'));
       process.exit(0);
     } else throw new Error(`Unknown argument: ${arg}`);
   }
@@ -106,6 +108,18 @@ function labelTitlesXml(labels, key, languages) {
   return languages
     .map((language) => `          <Title description="${xmlEscape(labelText(labels, key, language))}" languagecode="${language}" />`)
     .join('\n');
+}
+
+// ---------- zip destination ----------
+// --out is a folder, or the exact zip name when it ends with ".zip". One name cannot serve
+// several targets: each zip would overwrite the previous one.
+function zipPathFor(out, targets) {
+  if (!out) return (zipName) => fromRoot('dist', zipName);
+  const outPath = path.resolve(out);
+  if (!/\.zip$/i.test(out)) return (zipName) => path.join(outPath, zipName);
+  assert(targets.length === 1, `--out ${out} names one zip, but ${targets.length} targets are built (${targets.join(', ')}): pick one with --target, or give a folder`);
+  assert(!fs.existsSync(outPath) || fs.statSync(outPath).isFile(), `--out ${out} is an existing folder, not a zip file`);
+  return () => outPath;
 }
 
 // ---------- web resources ----------
@@ -429,7 +443,7 @@ async function main() {
   assert(/^\d+\.\d+\.\d+\.\d+$/.test(version), `Version must be a.b.c.d, got ${version}`);
   const targets = args.targets.length ? args.targets : config.defaultTargets;
   const baseLanguage = args.baseLanguage ?? checkLcid(config.baseLanguage, 'solution.config.json: "baseLanguage"');
-  const zipDir = args.out ? path.resolve(args.out) : fromRoot('dist');
+  const zipPathOf = zipPathFor(args.out, targets);
   checkWebResources(config);
   checkLabels(config.labels);
   const cacheBusterVer = webResourceVer(version);
@@ -474,7 +488,7 @@ async function main() {
       continue;
     }
     const zipName = `${config.uniqueName}_${version.replace(/\./g, '_')}_${targetTag}.zip`;
-    const zipPath = path.join(zipDir, zipName);
+    const zipPath = zipPathOf(zipName);
     write(zipPath, createZip(files));
     console.log(`> ${targetKey}${suffix}: ${args.out ? zipPath : `dist/${zipName}`}  ${(fs.statSync(zipPath).size / 1024).toFixed(1)} KB`);
   }
