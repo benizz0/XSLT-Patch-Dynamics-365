@@ -52,7 +52,7 @@ n'est pas un échec.
 | Version Dynamics | Onprem / online | Version dépôt | Testé | Specs testées |
 |------------------|-----------------|---------------|-------|---------------|
 | 9.2 | Online | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
-| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, modification de boîte aux lettres |
+| 9.2 | Online | [1.0.0.9](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.0.9) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS |
 | 9.1 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | ✅ | Recherche avancée, partage, édition de formulaire, édition de vue, SSRS, gestion des rôles, SLA, modification de boîte aux lettres |
 | 9.0 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
 | 8.2 | Onprem | [1.0.1.2](https://github.com/benizz0/XSLT-Patch-Dynamics-365/releases/tag/1.0.1.2) | Pas encore | |
@@ -285,19 +285,21 @@ Fonctions de Dynamics connues pour casser, en partie ou complètement, dans un n
 XSLT. La liste n'est pas exhaustive : selon Microsoft, toute fonction du client web legacy peut
 s'afficher vide ou incomplète.
 
-| Fonction | Signalée par | Testée avec le patch |
-|----------|--------------|----------------------|
-| Recherche avancée | Microsoft | ✅ |
-| Édition de formulaire | Microsoft | ✅ |
-| Gestion des rôles | Microsoft | ✅ |
-| Rapports SSRS (Report Viewer) | Microsoft | ✅ |
-| Assistant Rapport | Microsoft | Pas encore |
-| Édition de tableau de bord | Microsoft, forum Dynamics | Pas encore |
-| Édition de vue | Personnellement observé | ✅ |
-| Édition de web resource | Personnellement observé | Pas encore |
-| Modification de boîte aux lettres | Personnellement observé | ✅ |
-| Partage | Personnellement observé | ✅ |
-| SLA | Personnellement observé | ✅ |
+| Fonction | Édition | Signalée par | Testée avec le patch |
+|----------|---------|--------------|----------------------|
+| Recherche avancée | Toutes (online : contournement possible) | Microsoft | ✅ |
+| Édition de formulaire | Onprem | Microsoft | ✅ |
+| Gestion des rôles | Onprem | Microsoft | ✅ |
+| Rapports SSRS (Report Viewer) | Toutes | Microsoft | ✅ |
+| Assistant Rapport | Toutes | Microsoft | Pas encore |
+| Édition de tableau de bord | Onprem (online : inconnu) | Microsoft, forum Dynamics | Pas encore |
+| Édition de vue | Onprem | Personnellement observé | ✅ |
+| Édition de web resource | Onprem | Personnellement observé | Pas encore |
+| Modification de boîte aux lettres | Onprem | Personnellement observé | ✅ |
+| Partage | Toutes | Personnellement observé | ✅ |
+| SLA | Onprem | Personnellement observé | ✅ |
+
+**Édition** : là où la fonction casse, `Onprem`, `Online` ou `Toutes` (les deux).
 
 ✅ : testée sur au moins une org réelle, les versions sont dans
 [Tests sur une org réelle](#tests-sur-une-org-réelle). Pour signaler un test ou une autre
